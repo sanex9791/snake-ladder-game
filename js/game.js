@@ -62,10 +62,13 @@ if(typeof document!=='undefined') {
     let match=createMatch(), busy=false, paused=false, generation=0, aiTimer=null;
     let displayPositions=[0,0], activeMessage='Pemain 1 mendapat giliran pertama. Lempar dadu untuk mulai!';
     let audio=null;
+    let roomSession=null, roomState=null, roomAction='create', roomPending=false, roomRequest=false, roomTimer=null, roomConnection='', roomLastActivity=Date.now(), roomPaused=false;
+    const ROOM_SESSION_KEY='ular-tangga-online-v1';
+    const onlineMode=()=>roomSession!==null;
     const snakeArt=new Map();
-    const modalIds=['settings-dialog','help-dialog','new-dialog','win-dialog'];
+    const modalIds=['settings-dialog','help-dialog','new-dialog','win-dialog','room-dialog'];
     const openModal=()=>modalIds.some(id=>$(id).open);
-    const blocked=()=>paused||openModal();
+    const blocked=()=>!onlineMode()&&(paused||openModal());
     const timings=()=>SPEEDS[preferences.speed];
     const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
     // Cancellation prevents old animations and asynchronous AI from changing a new match.
@@ -205,15 +208,15 @@ if(typeof document!=='undefined') {
     function render(){
       match.players.forEach((p,i)=>{
         $('name-'+i).textContent=p.name;
-        $('type-'+i).textContent=p.ai?'Komputer · otomatis':'Manusia';
-        const isActive=match.winner===null&&match.turn===i;
+        $('type-'+i).textContent=onlineMode()?(i===roomState?.yourSeat?'Anda · Online':roomState?.status==='waiting'?'Menunggu pemain':'Teman · Online'):p.ai?'Komputer · otomatis':'Manusia';
+        const isActive=match.winner===null&&match.turn===i&&(!onlineMode()||roomState?.status==='playing');
         $('turn-'+i).hidden=!isActive;
         $('player-'+i).classList.toggle('active',isActive);
         $('token-'+i).classList.toggle('active',isActive);
         $('pos-'+i).textContent=displayPositions[i];$('progress-'+i).style.width=displayPositions[i]+'%';
       });
       $('round-number').textContent='Ronde '+(Math.floor(match.rolls/2)+1);
-      $('mode-select').value=match.mode;
+      $('mode-select').value=onlineMode()?'online':match.mode;
       const winner=match.winner!==null;
       const player=match.players[match.turn];
       $('current-player').textContent=winner?match.players[match.winner].name+' menang!':player.name;
@@ -226,6 +229,7 @@ if(typeof document!=='undefined') {
       $('game-tag').className='live-tag'+(winner?' won':paused?' paused':'');
       $('board-message').textContent=paused&&!winner?'Permainan dijeda. Tekan Resume untuk melanjutkan.':activeMessage;
       $('dice').style.animationPlayState=blocked()?'paused':'running';
+      renderRoom();
     }
     function addHistory(entry){
       const item=document.createElement('li');
@@ -243,7 +247,7 @@ if(typeof document!=='undefined') {
     }
     function scheduleAI(){
       clearTimeout(aiTimer);aiTimer=null;
-      if(busy||blocked()||match.winner!==null||!match.players[match.turn].ai)return;
+      if(onlineMode()||busy||blocked()||match.winner!==null||!match.players[match.turn].ai)return;
       const version=generation;
       aiTimer=setTimeout(()=>{if(version===generation&&!blocked())takeTurn(true);},timings().ai);
     }
@@ -266,7 +270,7 @@ if(typeof document!=='undefined') {
     }
     // One roll is exclusively responsible for the entire movement, including a ladder or snake.
     async function takeTurn(isAI=false) {
-      if(busy||blocked()||match.winner!==null||match.players[match.turn].ai!==isAI)return;
+      if(onlineMode()||busy||blocked()||match.winner!==null||match.players[match.turn].ai!==isAI)return;
       const version=generation,index=match.turn,player=match.players[index];
       busy=true;clearTimeout(aiTimer);aiTimer=null;
       activeMessage=player.name+' sedang melempar dadu…';render();
@@ -308,6 +312,7 @@ if(typeof document!=='undefined') {
     function clearConfetti(){$('confetti').replaceChildren();}
     function showWin(){
       sound('win');$('winner-name').textContent=match.players[match.winner].name+' menang!';
+      $('win-new').hidden=onlineMode()&&roomState?.yourSeat!==0;
       $('win-description').textContent='Mencapai kotak 100 setelah '+match.rolls+' lemparan dalam permainan.';
       clearConfetti();const colors=['#f6bf4e','#4dab83','#68a9f5','#e88268','#b9e079'];
       for(let i=0;i<65;i++){
@@ -333,13 +338,152 @@ if(typeof document!=='undefined') {
       $('new-description').textContent=match.rolls||busy?'Mulai permainan baru? Progres permainan saat ini akan dihapus.':'Pilih lawan bermain dan mulai pertandingan baru.';
       showDialog('new-dialog');
     }
+    // Online clients never decide the dice or modify the authoritative match.
+    async function requestRoom(action,fields={}){
+      if(location.protocol==='file:')throw Error('Mode online tersedia pada situs Vercel, bukan file HTML lokal.');
+      const controller=new AbortController(), timeout=setTimeout(()=>controller.abort(),12000);
+      try{
+        const response=await fetch('/api/room',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...fields}),signal:controller.signal,cache:'no-store'});
+        let data;try{data=await response.json();}catch{throw Error('Layanan room belum tersedia. Coba lagi.');}
+        if(!response.ok){const error=Error(data.error||'Koneksi bermasalah.');error.status=response.status;throw error;}
+        return data;
+      }catch(error){if(error.name==='AbortError')throw Error('Koneksi terlalu lama. Coba sinkronkan.');throw error;}
+      finally{clearTimeout(timeout);}
+    }
+    function rememberRoom(){try{if(roomSession)sessionStorage.setItem(ROOM_SESSION_KEY,JSON.stringify(roomSession));else sessionStorage.removeItem(ROOM_SESSION_KEY);}catch{}}
+    function lobby(action,code=''){
+      if(onlineMode())return;
+      roomAction=action;$('room-dialog-title').textContent=action==='create'?'Create Room':'Join Room';
+      $('room-code-field').hidden=action!=='join';$('room-input').required=action==='join';
+      if(code)$('room-input').value=code;
+      $('tab-create').classList.toggle('selected',action==='create');$('tab-join').classList.toggle('selected',action==='join');
+      $('room-submit').textContent=action==='create'?'Buat room':'Gabung room';
+      $('room-hint').textContent=action==='create'?'Bagikan kode room ke teman setelah room dibuat.':'Masukkan kode undangan dari teman Anda.';
+      $('room-error').hidden=true;
+      if(!$('room-dialog').open)showDialog('room-dialog');
+    }
+    function renderRoom(){
+      const online=onlineMode(),state=roomState;
+      $('lobby-actions').hidden=online;$('room-actions').hidden=!online;
+      $('online-title').textContent=online?'Multiplayer Online':'Main bersama teman dari mana saja';
+      $('online-status').textContent=online?(roomConnection||(state?.status==='waiting'?'Menunggu teman bergabung… bagikan kode undangan.':state?.status==='closed'?'Room ditutup. Keluar untuk bermain lagi.':state?.status==='finished'?'Pertandingan selesai. Host dapat memulai ulang.':state?'Terhubung · '+(state.yourSeat===0?'Host':'Tamu')+' · 2 pemain':'Menghubungkan ke room…')):'Buat room atau gabung dengan kode undangan.';
+      $('new-label').textContent=online?'Main lagi':'New Game';
+      $('new-button').disabled=online&&(!state||state.status!=='finished'||state.yourSeat!==0||roomRequest||busy);
+      if(!online)return;
+      $('room-code').textContent=roomSession.code;
+      const ready=state?.status==='playing',myTurn=ready&&match.turn===state.yourSeat;
+      $('roll-button').disabled=!myTurn||busy||roomRequest||!!roomConnection||roomPaused||openModal();
+      $('roll-label').textContent=busy?'Sedang bergerak…':roomRequest?'Menghubungkan…':roomPaused||roomConnection?'Sinkronkan room':state?.status==='waiting'?'Menunggu teman':state?.status==='closed'?'Room ditutup':state?.status==='finished'?'Permainan selesai':myTurn?'Roll Dice':'Giliran teman';
+      $('pause-button').disabled=true;
+      $('pause-label').textContent='Online';
+      $('game-tag').textContent=state?.status==='waiting'?'Menunggu teman':state?.status==='closed'?'Ditutup':state?.status==='finished'?'Selesai':'Online';
+      $('sync-room').disabled=roomRequest||busy;
+      $('leave-room').disabled=roomRequest;
+      $('current-player').textContent=state?.status==='waiting'?'Menunggu teman':state?.status==='closed'?'Room ditutup':match.winner!==null?match.players[match.winner].name+' menang!':match.players[match.turn].name;
+    }
+    function scheduleRoom(delayMs){
+      clearTimeout(roomTimer);
+      if(!onlineMode()||document.hidden||roomPaused||roomState?.status==='closed')return;
+      const wait=delayMs??(roomState?.status==='waiting'?5000:roomState?.status==='finished'?7500:roomState?.yourSeat===match.turn?10000:2500);
+      roomTimer=setTimeout(()=>syncRoom(),wait);
+    }
+    function syncHistory(){
+      $('history-list').replaceChildren();$('history-empty').hidden=!match.history.length;$('history-count').textContent=match.rolls+' lemparan';
+      for(const entry of match.history)addHistory(entry);
+    }
+    function roomMessage(state){
+      if(state.status==='waiting')return 'Room siap. Tunggu teman bergabung.';
+      if(state.status==='closed')return 'Room telah ditutup oleh salah satu pemain.';
+      if(state.status==='finished')return match.players[match.winner].name+' menang! Berhasil mencapai kotak 100.';
+      return match.turn===state.yourSeat?'Giliran Anda! Lempar dadu untuk bermain.':'Menunggu '+match.players[match.turn].name+' melempar dadu…';
+    }
+    async function adoptRoom(state,animate=true){
+      if(!onlineMode()||state.code!==roomSession.code||roomState&&state.revision<roomState.revision)return;
+      const previous=roomState,entry=state.match.history.at(-1),version=generation;
+      const single=animate&&previous&&state.epoch===previous.epoch&&state.match.rolls===match.rolls+1&&entry;
+      if(single){
+        busy=true;activeMessage=match.players[entry.player].name+' melempar dadu…';render();
+        $('dice').classList.add('rolling');sound('roll');
+        for(let i=0;i<5;i++){renderDice(rollDice());if(!await waitActive(timings().roll/5,version))return;}
+        $('dice').classList.remove('rolling');renderDice(entry.dice);$('dice-result').textContent='Hasil dadu: '+entry.dice;
+        for(const step of entry.path){if(!await waitActive(timings().step,version))return;moveToken(entry.player,step);}
+        if(entry.kind==='ladder'||entry.kind==='snake'){if(!await animateLink(entry.player,entry,version))return;}
+      }
+      if(version!==generation)return;
+      roomState=state;match=state.match;busy=false;
+      if(!previous||state.revision!==previous.revision)roomLastActivity=Date.now();
+      match.players.forEach((p,i)=>moveToken(i,p.position,false));syncHistory();
+      renderDice(entry?.dice||1);$('dice-result').textContent=entry?'Hasil dadu: '+entry.dice:'Lempar untuk mulai';
+      activeMessage=roomMessage(state);roomConnection='';render();
+      if(previous&&previous.status!=='finished'&&state.status==='finished')showWin();
+      if(state.status==='playing'&&$('win-dialog').open)$('win-dialog').close();
+    }
+    async function syncRoom(manual=false){
+      if(!onlineMode())return;
+      if(manual){roomPaused=false;roomLastActivity=Date.now();roomConnection='';}
+      if(roomRequest||busy){scheduleRoom(1000);return;}
+      if(!manual&&Date.now()-roomLastActivity>5*60*1000){roomPaused=true;roomConnection='Sinkronisasi dijeda karena tidak aktif. Tekan Sinkronkan untuk melanjutkan.';render();return;}
+      const session=roomSession;roomRequest=true;
+      try{const data=await requestRoom('state',session);if(roomSession===session)await adoptRoom(data.room);}
+      catch(error){if(roomSession===session){roomConnection=error.message;if(error.status===401||error.status===404)roomPaused=true;}}
+      finally{if(roomSession===session){roomRequest=false;render();scheduleRoom();}}
+    }
+    async function submitRoom(event){
+      event.preventDefault();if(roomPending||onlineMode())return;
+      roomPending=true;$('room-submit').disabled=true;$('tab-create').disabled=true;$('tab-join').disabled=true;$('room-error').hidden=true;
+      try{
+        const fields={name:$('room-name').value};if(roomAction==='join')fields.code=$('room-input').value.trim().toUpperCase();
+        const result=await requestRoom(roomAction,fields);
+        if($('room-dialog').open)$('room-dialog').close();
+        startRoom({code:result.room.code,token:result.token},result.room);
+      }catch(error){$('room-error').textContent=error.message;$('room-error').hidden=false;}
+      finally{roomPending=false;$('room-submit').disabled=false;$('tab-create').disabled=false;$('tab-join').disabled=false;}
+    }
+    function startRoom(session,state){
+      restart('pvp');roomSession=session;roomState=null;roomConnection='';roomPaused=false;roomRequest=false;roomLastActivity=Date.now();rememberRoom();
+      if(state){adoptRoom(state,false);scheduleRoom();}else{render();syncRoom(true);}
+      if(location.protocol!=='file:'){const url=new URL(location.href);url.searchParams.delete('room');history.replaceState(null,'',url);}
+    }
+    async function onlineMove(action){
+      if(!roomSession||!roomState||roomRequest||busy)return;
+      if(action==='roll'&&(roomState.status!=='playing'||roomState.yourSeat!==match.turn))return;
+      if(action==='rematch'&&(roomState.status!=='finished'||roomState.yourSeat!==0))return;
+      const session=roomSession;clearTimeout(roomTimer);roomRequest=true;roomLastActivity=Date.now();render();
+      try{const result=await requestRoom(action,{...session,revision:roomState.revision});if(roomSession===session)await adoptRoom(result.room);}
+      catch(error){if(roomSession===session){roomConnection=error.message;}}
+      finally{if(roomSession===session){roomRequest=false;render();scheduleRoom(roomConnection?1000:undefined);}}
+    }
+    async function leaveRoom(nextMode='pvp'){
+      if(!onlineMode()||roomRequest||!confirm('Keluar dari room? Room akan ditutup untuk kedua pemain.'))return;
+      const session=roomSession;clearTimeout(roomTimer);roomRequest=true;render();
+      try{await requestRoom('leave',session);}
+      catch(error){if(![401,404,409].includes(error.status)){roomConnection=error.message;roomRequest=false;render();scheduleRoom();return;}}
+      roomSession=null;roomState=null;roomRequest=false;roomPaused=false;roomConnection='';rememberRoom();restart(nextMode);
+    }
+    async function copyRoom(invite){
+      const code=roomSession?.code;if(!code)return;
+      const url=new URL(location.href);url.searchParams.set('room',code);
+      const value=invite?url.href:code;
+      try{await navigator.clipboard.writeText(value);const original=$('online-status').textContent;$('online-status').textContent=invite?'Link undangan disalin!':'Kode room disalin!';setTimeout(()=>{if(onlineMode()&&$('online-status').textContent!==original)renderRoom();},1800);}
+      catch{window.prompt('Salin '+(invite?'link undangan':'kode room')+':',value);}
+    }
     function bind(){
-      $('roll-button').addEventListener('click',()=>takeTurn(false));
+      $('roll-button').addEventListener('click',()=>onlineMode()?onlineMove('roll'):takeTurn(false));
       $('pause-button').addEventListener('click',()=>{paused=!paused;clearTimeout(aiTimer);aiTimer=null;if(paused)haltSound();render();scheduleAI();});
-      $('new-button').addEventListener('click',()=>openNew());
-      $('mode-select').addEventListener('change',event=>{const mode=event.target.value;event.target.value=match.mode;if(mode!==match.mode)openNew(mode);});
-      $('confirm-new').addEventListener('click',()=>{const mode=$('new-mode').value;$('new-dialog').close();restart(mode);});
-      $('win-new').addEventListener('click',()=>{$('win-dialog').close();openNew();});
+      $('new-button').addEventListener('click',()=>onlineMode()?onlineMove('rematch'):openNew());
+      $('mode-select').addEventListener('change',event=>{const mode=event.target.value;event.target.value=onlineMode()?'online':match.mode;if(mode==='online'){if(!onlineMode())lobby('create');}else if(onlineMode())leaveRoom(mode);else if(mode!==match.mode)openNew(mode);});
+      $('confirm-new').addEventListener('click',()=>{const mode=$('new-mode').value;$('new-dialog').close();if(mode==='online')lobby('create');else restart(mode);});
+      $('win-new').addEventListener('click',()=>{$('win-dialog').close();if(onlineMode())onlineMove('rematch');else openNew();});
+      $('create-room').addEventListener('click',()=>lobby('create'));
+      $('join-room').addEventListener('click',()=>lobby('join'));
+      $('tab-create').addEventListener('click',()=>lobby('create'));
+      $('tab-join').addEventListener('click',()=>lobby('join'));
+      $('room-form').addEventListener('submit',submitRoom);
+      $('copy-code').addEventListener('click',()=>copyRoom(false));
+      $('copy-invite').addEventListener('click',()=>copyRoom(true));
+      $('sync-room').addEventListener('click',()=>syncRoom(true));
+      $('leave-room').addEventListener('click',()=>leaveRoom());
+      document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(roomTimer);else if(onlineMode())syncRoom(true);});
       $('settings-button').addEventListener('click',()=>showDialog('settings-dialog'));
       $('help-button').addEventListener('click',()=>showDialog('help-dialog'));
       $('sound-setting').checked=preferences.sound;
@@ -350,5 +494,9 @@ if(typeof document!=='undefined') {
       modalIds.forEach(id=>$(id).addEventListener('close',()=>{render();scheduleAI();}));
     }
     boardCells();drawBoard();bind();render();
+    const invitation=new URLSearchParams(location.search).get('room');
+    let savedRoom;try{savedRoom=JSON.parse(sessionStorage.getItem(ROOM_SESSION_KEY)||'null');}catch{}
+    if(savedRoom&&typeof savedRoom.code==='string'&&typeof savedRoom.token==='string'&&(!invitation||invitation.toUpperCase()===savedRoom.code))startRoom(savedRoom);
+    else if(invitation)lobby('join',invitation.toUpperCase().slice(0,8));
   })();
 }

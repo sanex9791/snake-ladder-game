@@ -27,8 +27,13 @@
   <section class="game-heading">
     <div><h1>Ayo main Ular Tangga!</h1><p>Naik tangga, hindari ular, dan raih kotak 100.</p></div>
     <div class="mode-field"><label for="mode-select">Mode permainan</label>
-      <select id="mode-select"><option value="pvp">Player vs Player</option><option value="pvc">Player vs Computer</option><option value="cvc">Computer vs Computer</option></select>
+      <select id="mode-select"><option value="pvp">Player vs Player</option><option value="pvc">Player vs Computer</option><option value="cvc">Computer vs Computer</option><option value="online">Multiplayer Online</option></select>
     </div>
+  </section>
+  <section class="online-banner" id="online-banner">
+    <div><strong id="online-title">Main bersama teman dari mana saja</strong><p id="online-status">Buat room atau gabung dengan kode undangan.</p></div>
+    <div class="online-actions" id="lobby-actions"><button type="button" id="create-room" class="room-primary">+ Create Room</button><button type="button" id="join-room" class="secondary-button">Join Room</button></div>
+    <div class="online-actions" id="room-actions" hidden><button type="button" id="copy-code" class="room-code" title="Salin kode room"><small>KODE ROOM</small><strong id="room-code"></strong></button><button type="button" id="copy-invite" class="room-primary">Salin undangan</button><button type="button" id="sync-room" class="secondary-button">Sinkronkan</button><button type="button" id="leave-room" class="secondary-button">Keluar</button></div>
   </section>
   <div class="game-layout">
     <section class="board-card" aria-label="Area papan permainan">
@@ -65,7 +70,7 @@
         <div class="dice-heading"><span class="turn-label">GILIRAN SEKARANG</span><h2 id="current-player">Pemain 1</h2></div>
         <div class="dice-stage"><div id="dice" class="dice" data-value="1" aria-label="Dadu belum dilempar"><span class="pip p1"></span><span class="pip p2"></span><span class="pip p3"></span><span class="pip p4"></span><span class="pip p5"></span><span class="pip p6"></span><span class="pip p7"></span><span class="pip p8"></span><span class="pip p9"></span></div><span id="dice-result" class="dice-caption">Lempar untuk mulai</span></div>
         <button id="roll-button" class="roll-button" type="button"><span class="roll-icon" aria-hidden="true">⚄</span><span id="roll-label">Roll Dice</span></button>
-        <div class="secondary-actions"><button id="new-button" type="button" class="secondary-button"><span aria-hidden="true">↻</span> New Game</button><button id="pause-button" type="button" class="secondary-button"><span id="pause-icon" aria-hidden="true">Ⅱ</span><span id="pause-label">Pause</span></button></div>
+        <div class="secondary-actions"><button id="new-button" type="button" class="secondary-button"><span aria-hidden="true">↻</span><span id="new-label">New Game</span></button><button id="pause-button" type="button" class="secondary-button"><span id="pause-icon" aria-hidden="true">Ⅱ</span><span id="pause-label">Pause</span></button></div>
       </section>
       <section class="panel history-panel">
         <div class="panel-heading"><h2>Riwayat langkah</h2><span id="history-count">0 lemparan</span></div>
@@ -74,7 +79,7 @@
       </section>
     </aside>
   </div>
-  <footer class="footer"><span>Ular Tangga</span><span>Permainan lokal · 2 pemain · 100 kotak</span></footer>
+  <footer class="footer"><span>Ular Tangga</span><span>Lokal &amp; online · 2 pemain · 100 kotak</span></footer>
 </main>
 
 <dialog id="settings-dialog" class="modal" aria-label="Pengaturan">
@@ -86,19 +91,30 @@
 <dialog id="help-dialog" class="modal" aria-label="Cara bermain">
   <div class="modal-header"><h2>Cara bermain</h2><button class="close-button" type="button" data-close="help-dialog" aria-label="Tutup bantuan">×</button></div>
   <ul class="rules"><li>Kedua pemain mulai dari posisi 0, sebelum kotak 1.</li><li>Lempar dadu dan maju sesuai angka yang keluar, mengikuti jalur zigzag.</li><li>Mendarat di kaki tangga berarti naik ke ujung atasnya.</li><li>Mendarat di kepala ular berarti turun ke ekornya.</li><li>Harus tepat mencapai kotak 100. Jika hasil dadu terlalu besar, bidak tetap di posisi semula.</li><li>Setiap lemparan mengakhiri giliran, termasuk saat mendapat angka 6.</li></ul>
-  <p class="modal-note">Dalam mode Computer, komputer melempar dadu secara otomatis. Gunakan Pause untuk menjeda simulasi.</p>
+  <p class="modal-note">Dalam mode Computer, komputer melempar dadu secara otomatis. Gunakan Pause untuk menjeda simulasi. Dalam Multiplayer Online, buat room atau masukkan kode dari teman. Dadu dan giliran disinkronkan melalui server.</p>
   <button class="primary-modal" data-close="help-dialog" type="button">Mengerti</button>
 </dialog>
 <dialog id="new-dialog" class="modal" aria-label="Konfirmasi permainan baru">
   <div class="modal-header"><h2>Permainan baru</h2><button class="close-button" type="button" data-close="new-dialog" aria-label="Tutup">×</button></div>
   <p id="new-description">Mulai permainan baru? Progres permainan saat ini akan dihapus.</p>
   <label for="new-mode" class="modal-label">Mode permainan</label>
-  <select id="new-mode"><option value="pvp">Player vs Player</option><option value="pvc">Player vs Computer</option><option value="cvc">Computer vs Computer</option></select>
+  <select id="new-mode"><option value="pvp">Player vs Player</option><option value="pvc">Player vs Computer</option><option value="cvc">Computer vs Computer</option><option value="online">Multiplayer Online</option></select>
   <div class="modal-buttons"><button type="button" class="secondary-button" data-close="new-dialog">Batal</button><button type="button" class="primary-modal" id="confirm-new">Mulai permainan</button></div>
 </dialog>
 <dialog id="win-dialog" class="modal win-modal" aria-labelledby="winner-name">
   <div class="trophy" aria-hidden="true">🏆</div><h2 id="winner-name">Pemain 1 menang!</h2><p id="win-description">Berhasil mencapai kotak 100.</p>
   <button class="primary-modal" type="button" id="win-new">Main lagi</button><button class="secondary-button" data-close="win-dialog" type="button">Lihat papan</button>
+</dialog>
+<dialog id="room-dialog" class="modal" aria-labelledby="room-dialog-title">
+  <div class="modal-header"><h2 id="room-dialog-title">Create Room</h2><button class="close-button" type="button" data-close="room-dialog" aria-label="Tutup room">×</button></div>
+  <div class="room-tabs"><button class="secondary-button" type="button" id="tab-create">Create Room</button><button class="secondary-button" type="button" id="tab-join">Join Room</button></div>
+  <form id="room-form">
+    <label class="modal-label" for="room-name">Nama pemain</label><input id="room-name" maxlength="24" autocomplete="nickname" placeholder="Nama Anda" />
+    <div id="room-code-field" hidden><label class="modal-label" for="room-input">Kode room</label><input id="room-input" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="8 karakter" /></div>
+    <p id="room-hint">Bagikan kode room ke teman setelah room dibuat.</p>
+    <p id="room-error" class="room-error" role="alert" hidden></p>
+    <button type="submit" class="primary-modal" id="room-submit">Buat room</button>
+  </form>
 </dialog>
 <div id="confetti" aria-hidden="true"></div>
 </body>
