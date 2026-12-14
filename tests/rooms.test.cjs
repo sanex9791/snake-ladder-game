@@ -12,7 +12,7 @@ function fixture(rolls=[3,1,6,2]){
     async cas(code,etag,room){if(map.get(code)?.etag!==etag)return false;map.set(code,{room:structuredClone(room),etag:etag+1});return true;}
   };
   const service=createRoomService(storage,{dice:()=>rolls.shift()??1,now:()=>time,codeGenerator:()=>'ABCD2345'});
-  const dispatch=body=>service.dispatch({boardVersion:BOARD_VERSION,...body});
+  const dispatch=body=>service.dispatch({boardVersion:BOARD_VERSION,animal:body.action==='create'?'cat':'dog',...body});
   const call=(action,result,revision=result.room.revision)=>dispatch({action,code:result.room.code,token:result.token,revision});
   return {dispatch,call,map,advance:ms=>time+=ms,async setup(){const host=await dispatch({action:'create',name:'Host'});const guest=await dispatch({action:'join',code:host.room.code,name:'Guest'});return {host,guest};}};
 }
@@ -23,6 +23,7 @@ test('create room, join two seats, reject third player, never leak token hashes'
   const guest=await f.dispatch({action:'join',code:'abcd2345',name:'Guest'});
   assert.equal(guest.room.status,'playing');assert.equal(guest.room.yourSeat,1);assert.notEqual(host.token,guest.token);
   assert.deepEqual(guest.room.match.players.map(p=>p.name),['Host','Guest']);
+  assert.deepEqual(guest.room.match.players.map(p=>p.animal),['cat','dog']);
   await assert.rejects(f.dispatch({action:'join',code:'ABCD2345'}),{status:409});
   const state=await f.call('state',host);assert(!JSON.stringify(state).includes(host.token));assert(!JSON.stringify(state).includes('hash'));
   await assert.rejects(f.dispatch({action:'state',code:'ABCD2345',token:'a'.repeat(64)}),{status:401});
@@ -59,7 +60,7 @@ test('snake, overshoot, exact winner and host-only rematch',async()=>{
   r=await f.call('roll',host,r.room.revision);assert.equal(r.room.status,'finished');assert.equal(r.room.match.winner,0);
   await assert.rejects(f.call('roll',guest,r.room.revision),{status:409});
   await assert.rejects(f.call('rematch',guest,r.room.revision),{status:403});
-  r=await f.call('rematch',host,r.room.revision);assert.equal(r.room.status,'playing');assert.equal(r.room.epoch,1);assert.equal(r.room.match.rolls,0);assert.deepEqual(r.room.match.players.map(p=>p.position),[0,0]);
+  r=await f.call('rematch',host,r.room.revision);assert.equal(r.room.status,'playing');assert.equal(r.room.epoch,1);assert.equal(r.room.match.rolls,0);assert.deepEqual(r.room.match.players.map(p=>p.position),[0,0]);assert.deepEqual(r.room.match.players.map(p=>p.animal),['cat','dog']);
 });
 test('leave, expire, malformed requests and names',async()=>{
   const f=fixture(),{host,guest}=await f.setup();
@@ -85,4 +86,19 @@ test('reject legacy clients and old board rooms',async()=>{
   await assert.rejects(f.dispatch({action:'create',boardVersion:undefined}),{status:409});
   delete f.map.get(host.room.code).room.match.boardVersion;
   await assert.rejects(f.call('state',host),{status:404});
+});
+
+test('room requires valid distinct animal selection before play',async()=>{
+  const f=fixture();
+  await assert.rejects(f.dispatch({action:'create',animal:undefined}),{status:400});
+  await assert.rejects(f.dispatch({action:'create',animal:'__proto__'}),{status:400});
+  const host=await f.dispatch({action:'create',animal:'panda'});
+  assert.equal(host.room.match.players[0].animal,'panda');
+  assert.equal(host.room.match.players[1].animal,null);
+  await assert.rejects(f.dispatch({action:'join',code:host.room.code,animal:'panda'}),{status:409});
+  await assert.rejects(f.dispatch({action:'join',code:host.room.code,animal:'invalid'}),{status:400});
+  const guest=await f.dispatch({action:'join',code:host.room.code,animal:'turtle'});
+  assert.equal(guest.room.status,'playing');
+  assert.deepEqual(guest.room.match.players.map(p=>p.animal),['panda','turtle']);
+  assert.deepEqual((await f.call('state',host)).room.match.players.map(p=>p.animal),['panda','turtle']);
 });

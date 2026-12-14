@@ -3,8 +3,9 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs');
 const enginePath=fs.existsSync(path.join(__dirname,'../js/game.js'))?'../js/game.js':'../dist/js/game.js';
-const {COLS,ROWS,FINISH,LADDERS,SNAKES,MODES,createMatch,gridPosition,rollDice,planMove,applyRoll}=require(enginePath);
-test('1200 unique board coordinates and zigzag (including all row boundaries)',()=>{
+const {COLS,ROWS,FINISH,ANIMALS,validAnimal,LADDERS,SNAKES,MODES,createMatch,gridPosition,rollDice,planMove,applyRoll}=require(enginePath);
+test('100 unique board coordinates and zigzag (including all row boundaries)',()=>{
+  assert.equal(COLS,10);assert.equal(ROWS,10);assert.equal(FINISH,100);
   const coords=new Set();
   for(let n=1;n<=FINISH;n++){
     const {row,col}=gridPosition(n);coords.add(row+','+col);
@@ -18,7 +19,7 @@ test('dice output covers 1-6 and remains within bounds',()=>{
   for(let n=1;n<=6;n++)assert.equal(rollDice(()=>(n-.5)/6),n);
   for(let i=0;i<10000;i++){const d=rollDice();assert(d>=1&&d<=6&&Number.isInteger(d));}
 });
-test('all 7200 valid position × dice outcomes match rules',()=>{
+test('all 600 valid position × dice outcomes match rules',()=>{
   for(let position=0;position<FINISH;position++)for(let dice=1;dice<=6;dice++){
     const m=planMove(position,dice),target=position+dice;
     if(target>FINISH){assert.equal(m.kind,'overshoot');assert.equal(m.to,position);assert.deepEqual(m.path,[]);}
@@ -71,4 +72,11 @@ test('1000 full seeded matches across 3 modes reach valid winners',()=>{
     assert.equal(m.history.length,m.rolls);
     if(m.mode==='cvc')assert(m.players.every(p=>p.ai));
   }
+});
+
+test('animal catalog has twelve unique choices, rejects invalid IDs',()=>{
+  assert.equal(Object.keys(ANIMALS).length,12);
+  assert.equal(new Set(Object.values(ANIMALS).map(x=>x.icon)).size,12);
+  assert(Object.keys(ANIMALS).every(validAnimal));
+  for(const value of [null,undefined,'dragon','__proto__','constructor',42])assert.equal(validAnimal(value),false);
 });

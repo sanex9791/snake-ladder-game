@@ -41,3 +41,34 @@
 .board.overview .cell{font-size:calc(var(--cell-size)*.30);padding:0}.board.overview .cell-num{padding:0;box-shadow:none;background:transparent}.board.overview .cells{gap:0}.board.overview .link-marker{display:none}.board.overview .token{font-size:calc(var(--cell-size)*.32);border-width:1px}.board.overview .token.active{outline-width:1px;outline-offset:1px}
 .player-position strong{font-size:20px}.player-position small{font-size:10px}
 @media(max-width:700px){.board-frame{height:clamp(330px,54vh,490px)}.board-toolbar{gap:5px;font-size:12px}.board-toolbar .secondary-button{padding:4px 7px}.follow-label{margin-left:0}.board-toolbar select{width:auto;min-width:0}.game-layout{display:flex}.board-card{min-width:0}}
+
+/* Larger classic board and animal tokens */
+.board-frame{height:calc(var(--board-cell-size,76px)*10 + 10px);max-height:960px}
+.board{--cell-size:76px;width:calc(var(--cell-size)*10);height:calc(var(--cell-size)*10);aspect-ratio:1;margin-inline:auto}
+.cells{grid-template-columns:repeat(10,minmax(0,1fr));grid-template-rows:repeat(10,minmax(0,1fr))}
+.cell{padding:3%;font-size:clamp(10px,calc(var(--cell-size)*.23),20px)}
+.board.overview .cells{gap:1px}.board.overview .cell{padding:3%;font-size:clamp(10px,calc(var(--cell-size)*.23),20px)}
+.board.overview .cell-num{padding:1px 3px;background:#ffffff70;border-radius:3px}
+.board.overview .link-marker{display:block}
+.board.overview .token,.token{width:5.4%;font-size:clamp(11px,calc(var(--cell-size)*.40),30px);border-width:2px;background:#fffdf4}
+.token-a{--seat:#2e78da}.token-b{--seat:#e98340}
+.token{border-color:var(--seat);box-shadow:0 3px 4px #173e3550,0 0 0 1px #fff}
+.token.active,.board.overview .token.active{outline:2px solid var(--seat);outline-offset:2px}
+.token span{line-height:1;text-shadow:none}
+.player-avatar,.mini-token,.history-player{background:#fffdf4;border:2px solid var(--seat);color:var(--ink);line-height:1}
+.player-avatar{font-size:23px}.mini-token{font-size:16px}.history-player{font-size:15px}
+.animal-name{display:block;color:var(--green-dark);font-size:12px;font-weight:650;margin-top:3px}
+.animal-setup{background:white;border:1px solid #dce5db;border-radius:14px;padding:16px;margin-bottom:16px;box-shadow:var(--shadow)}
+.animal-setup-header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.animal-setup-header h2{margin:0;font-size:20px;letter-spacing:-.4px}.animal-setup-header p{margin:3px 0 0;color:var(--muted);font-size:13px}
+.animal-players{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.animal-player{padding:12px;border:1px solid #dce5db;border-radius:10px;background:#f8faf7}.animal-a{border-top:3px solid var(--a)}.animal-b{border-top:3px solid var(--b)}
+.animal-player-title{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:9px}.animal-player-title strong{font-size:14px}.animal-player-title span{font-size:12px;color:var(--muted);font-weight:650}
+.animal-picker{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.animal-option{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;min-width:0;padding:7px 2px;background:#fff;border:1px solid #d5e3d8;border-radius:9px;color:var(--ink);font-size:10px;line-height:1.2}
+.animal-emoji{font-size:27px;line-height:1.15}.animal-option[aria-pressed="true"]{border:2px solid #16785f;background:#e2f4df;padding:6px 1px;box-shadow:0 0 0 1px #16785f}
+.animal-option:hover:not(:disabled){background:#e6f0e3}.animal-option:disabled{opacity:.35}.room-animal-title{margin-top:14px}
+#room-animal-picker{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:700px){.board-frame{max-height:620px}.animal-players{grid-template-columns:1fr;gap:9px}.animal-setup{padding:12px}.animal-setup-header{align-items:flex-start;flex-wrap:wrap}.animal-picker{grid-template-columns:repeat(6,minmax(0,1fr))}.animal-emoji{font-size:24px}.animal-option{font-size:9px}.animal-setup-header .room-primary{width:100%}}
+.animal-start-row{display:flex;justify-content:flex-end;margin-top:12px}.animal-start-row .room-primary{min-width:160px}
+@media(max-width:700px){.animal-start-row .room-primary{width:100%}}

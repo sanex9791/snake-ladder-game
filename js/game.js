@@ -5,19 +5,18 @@
  * Links intentionally have unique endpoints, so one roll can trigger one link.
  */
 const SnakesLadders = (() => {
-  const COLS=40, ROWS=30, FINISH=COLS*ROWS, BOARD_VERSION='40x30-v1';
-  const LADDERS={}, SNAKES={};
-  // Six zones of five rows. Alternate mirrored layouts; all endpoints are unique.
-  // Ladders are deliberately more frequent and longer to balance the bigger board.
-  const square=(row,col)=>row*COLS+(row%2===0?col+1:COLS-col);
-  const ladders=[[0,2,2,5],[0,14,4,12],[1,18,4,18],[1,27,4,29],[0,34,3,32]];
-  const snakes=[[3,9,1,8],[4,23,2,22],[4,37,2,38]];
-  for(let zone=0;zone<6;zone++){
-    const project=(r,c)=>square(zone*5+r,zone%2?COLS-1-c:c);
-    for(const [r,c,tr,tc] of ladders)LADDERS[project(r,c)]=project(tr,tc);
-    for(const [r,c,tr,tc] of snakes)SNAKES[project(r,c)]=project(tr,tc);
-  }
-  Object.freeze(LADDERS);Object.freeze(SNAKES);
+  const COLS=10, ROWS=10, FINISH=COLS*ROWS, BOARD_VERSION='10x10-animals-v1';
+  const LADDERS=Object.freeze({3:24,8:31,15:46,28:52,41:63,57:77,69:92,74:95});
+  const SNAKES=Object.freeze({17:5,33:12,48:26,61:39,71:50,86:65,98:79});
+  const ANIMALS=Object.freeze({
+    cat:{icon:'🐱',name:'Kucing'},dog:{icon:'🐶',name:'Anjing'},
+    rabbit:{icon:'🐰',name:'Kelinci'},panda:{icon:'🐼',name:'Panda'},
+    fox:{icon:'🦊',name:'Rubah'},lion:{icon:'🦁',name:'Singa'},
+    frog:{icon:'🐸',name:'Katak'},turtle:{icon:'🐢',name:'Kura-kura'},
+    tiger:{icon:'🐯',name:'Harimau'},bear:{icon:'🐻',name:'Beruang'},
+    monkey:{icon:'🐵',name:'Monyet'},elephant:{icon:'🐘',name:'Gajah'}
+  });
+  const validAnimal=value=>typeof value==='string'&&Object.hasOwn(ANIMALS,value);
   const MODES = Object.freeze({
     pvp: [{name:'Pemain 1',ai:false},{name:'Pemain 2',ai:false}],
     pvc: [{name:'Pemain 1',ai:false},{name:'Komputer',ai:true}],
@@ -25,7 +24,7 @@ const SnakesLadders = (() => {
   });
   function createMatch(mode='pvp') {
     if (!Object.hasOwn(MODES, mode)) throw new RangeError('Mode tidak valid');
-    return {mode,boardVersion:BOARD_VERSION, players:MODES[mode].map(p=>({...p,position:0})), turn:0, winner:null, history:[], rolls:0};
+    return {mode,boardVersion:BOARD_VERSION, players:MODES[mode].map(p=>({...p,position:0,animal:null})), turn:0, winner:null, history:[], rolls:0};
   }
   function gridPosition(number) {
     if (!Number.isInteger(number)||number<1||number>FINISH) throw new RangeError('Kotak tidak valid');
@@ -55,13 +54,13 @@ const SnakesLadders = (() => {
     else match.turn=1-player;
     return entry;
   }
-  return {COLS,ROWS,FINISH,BOARD_VERSION,LADDERS,SNAKES,MODES,createMatch,gridPosition,rollDice,planMove,applyRoll};
+  return {COLS,ROWS,FINISH,BOARD_VERSION,ANIMALS,validAnimal,LADDERS,SNAKES,MODES,createMatch,gridPosition,rollDice,planMove,applyRoll};
 })();
 if(typeof module!=='undefined' && module.exports) module.exports=SnakesLadders;
 
 if(typeof document!=='undefined') {
   (() => {
-    const {COLS,ROWS,FINISH,BOARD_VERSION,LADDERS,SNAKES,createMatch,gridPosition,rollDice,planMove,applyRoll}=SnakesLadders;
+    const {COLS,ROWS,FINISH,BOARD_VERSION,ANIMALS,validAnimal,LADDERS,SNAKES,createMatch,gridPosition,rollDice,planMove,applyRoll}=SnakesLadders;
     const $=id=>document.getElementById(id);
     const SPEEDS={slow:{step:400,roll:1100,link:1200,ai:1100},normal:{step:225,roll:750,link:800,ai:700},fast:{step:90,roll:360,link:400,ai:220}};
     let preferences={sound:true,speed:'normal'};
@@ -70,13 +69,14 @@ if(typeof document!=='undefined') {
       if(typeof saved.sound==='boolean')preferences.sound=saved.sound;
       if(Object.hasOwn(SPEEDS,saved.speed))preferences.speed=saved.speed;
     } catch { /* localStorage can be unavailable for local files / privacy mode. */ }
+    let localReady=false, localAnimals=[null,null], roomAnimal=null;
     let match=createMatch(), busy=false, paused=false, generation=0, aiTimer=null;
-    let displayPositions=[0,0], activeMessage='Pemain 1 mendapat giliran pertama. Lempar dadu untuk mulai!';
+    let displayPositions=[0,0], activeMessage='Pilih bidak binatang untuk kedua pemain, lalu mulai permainan.';
     let audio=null;
     let roomSession=null, roomState=null, roomAction='create', roomPending=false, roomRequest=false, roomTimer=null, roomConnection='', roomLastActivity=Date.now(), roomPaused=false;
-    const ROOM_SESSION_KEY='ular-tangga-online-40x30-v1';
+    const ROOM_SESSION_KEY='ular-tangga-online-10x10-animals-v1';
     const ART_W=COLS*100, ART_H=ROWS*100;
-    let zoomMode='normal', autoFollow=true;
+    let zoomMode='fit', autoFollow=true;
     const onlineMode=()=>roomSession!==null;
     const snakeArt=new Map();
     const modalIds=['settings-dialog','help-dialog','new-dialog','win-dialog','room-dialog'];
@@ -218,8 +218,8 @@ if(typeof document!=='undefined') {
     function setZoom(mode){
       zoomMode=mode;
       const view=$('board-viewport'),board=$('board');
-      const size=mode==='fit'?Math.max(5,Math.floor(Math.min((view.clientWidth-1)/COLS,(view.clientHeight-1)/ROWS))):mode==='large'?64:mode==='small'?30:46;
-      board.style.setProperty('--cell-size',size+'px');
+      const size=mode==='fit'?Math.max(24,Math.floor((view.clientWidth-1)/COLS)):mode==='large'?100:mode==='small'?48:76;
+      board.style.setProperty('--cell-size',size+'px');view.style.setProperty('--board-cell-size',size+'px');
       board.classList.toggle('overview',mode==='fit');
       $('zoom-select').value=mode;
       const target=busy?match.turn:match.winner??match.turn;
@@ -243,11 +243,58 @@ if(typeof document!=='undefined') {
       $('dice').dataset.value=value;
       $('dice').setAttribute('aria-label','Dadu: '+value);
     }
+    function animalIcon(animal,fallback='?'){return validAnimal(animal)?ANIMALS[animal].icon:fallback;}
+    function animalLabel(animal){return validAnimal(animal)?ANIMALS[animal].name:'Belum memilih';}
+    function updatePiece(index,animal){
+      const icon=animalIcon(animal,String(index+1)),name=animalLabel(animal);
+      $('token-'+index).querySelector('span').textContent=icon;
+      $('token-'+index).title=name;
+      $('start-'+index).textContent=icon;$('start-'+index).title=name;
+      $('avatar-'+index).textContent=icon;$('avatar-'+index).title=name;
+      $('find-player-'+index).querySelector('.mini-token').textContent=icon;
+      $('animal-name-'+index).textContent=name;
+    }
+    function fillAnimalPicker(container,callback){
+      for(const [key,animal] of Object.entries(ANIMALS)){
+        const button=document.createElement('button');
+        button.type='button';button.className='animal-option';button.dataset.animal=key;button.setAttribute('aria-pressed','false');button.setAttribute('aria-label',animal.name);
+        const icon=document.createElement('span');icon.className='animal-emoji';icon.textContent=animal.icon;
+        const label=document.createElement('span');label.textContent=animal.name;button.append(icon,label);
+        button.addEventListener('click',()=>callback(key));container.append(button);
+      }
+    }
+    function updatePicker(container,selected,unavailable=null){
+      for(const button of container.querySelectorAll('button')){
+        button.setAttribute('aria-pressed',String(button.dataset.animal===selected));
+        button.disabled=button.dataset.animal===unavailable;
+      }
+    }
+    function renderSelection(){
+      $('animal-setup').hidden=onlineMode()||localReady;
+      if(onlineMode()||localReady)return;
+      for(let i=0;i<2;i++){
+        $('pick-label-'+i).textContent=match.players[i].name;
+        $('pick-summary-'+i).textContent=animalLabel(localAnimals[i]);
+        updatePicker($('pick-'+i),localAnimals[i],localAnimals[1-i]);
+      }
+      $('start-game').disabled=!localAnimals.every(validAnimal)||localAnimals[0]===localAnimals[1];
+    }
+    function chooseLocal(index,key){
+      if(onlineMode()||localReady||key===localAnimals[1-index])return;
+      localAnimals[index]=key;match.players[index].animal=key;render();
+    }
+    function startLocal(){
+      if(onlineMode()||localReady||!localAnimals.every(validAnimal)||localAnimals[0]===localAnimals[1])return;
+      localReady=true;
+      match.players.forEach((p,i)=>p.animal=localAnimals[i]);
+      activeMessage=match.players[0].name+' mendapat giliran pertama. '+(match.players[0].ai?'Komputer akan melempar otomatis.':'Lempar dadu untuk mulai!');
+      render();scheduleAI();
+    }
     function render(){
       match.players.forEach((p,i)=>{
-        $('name-'+i).textContent=p.name;
+        $('name-'+i).textContent=p.name;updatePiece(i,p.animal);
         $('type-'+i).textContent=onlineMode()?(i===roomState?.yourSeat?'Anda · Online':roomState?.status==='waiting'?'Menunggu pemain':'Teman · Online'):p.ai?'Komputer · otomatis':'Manusia';
-        const isActive=match.winner===null&&match.turn===i&&(!onlineMode()||roomState?.status==='playing');
+        const isActive=match.winner===null&&match.turn===i&&(onlineMode()?roomState?.status==='playing':localReady);
         $('turn-'+i).hidden=!isActive;
         $('player-'+i).classList.toggle('active',isActive);
         $('token-'+i).classList.toggle('active',isActive);
@@ -258,26 +305,26 @@ if(typeof document!=='undefined') {
       const winner=match.winner!==null;
       const player=match.players[match.turn];
       $('current-player').textContent=winner?match.players[match.winner].name+' menang!':player.name;
-      $('roll-button').disabled=winner||busy||blocked()||player.ai;
-      $('roll-label').textContent=winner?'Permainan selesai':paused?'Dijeda':busy?'Sedang bergerak…':player.ai?'Komputer bermain…':'Roll Dice';
-      $('pause-button').disabled=winner;
+      $('roll-button').disabled=winner||busy||blocked()||player.ai||!localReady;
+      $('roll-label').textContent=winner?'Permainan selesai':!localReady?'Pilih bidak dahulu':paused?'Dijeda':busy?'Sedang bergerak…':player.ai?'Komputer bermain…':'Roll Dice';
+      $('pause-button').disabled=winner||!localReady;
       $('pause-label').textContent=paused?'Resume':'Pause';
       $('pause-icon').textContent=paused?'▶':'Ⅱ';
-      $('game-tag').textContent=winner?'Selesai':paused?'Dijeda':busy?'Berjalan':match.rolls?'Sedang bermain':'Siap bermain';
+      $('game-tag').textContent=winner?'Selesai':!localReady?'Pilih bidak':paused?'Dijeda':busy?'Berjalan':match.rolls?'Sedang bermain':'Siap bermain';
       $('game-tag').className='live-tag'+(winner?' won':paused?' paused':'');
       $('board-message').textContent=paused&&!winner?'Permainan dijeda. Tekan Resume untuk melanjutkan.':activeMessage;
       $('dice').style.animationPlayState=blocked()?'paused':'running';
-      renderRoom();
+      renderSelection();renderRoom();
     }
     function addHistory(entry){
       const item=document.createElement('li');
-      const circle=document.createElement('span');circle.className='history-player token-'+(entry.player?'b':'a');circle.textContent=entry.player+1;
+      const circle=document.createElement('span');circle.className='history-player token-'+(entry.player?'b':'a');circle.textContent=animalIcon(match.players[entry.player].animal,String(entry.player+1));
       const detail=document.createElement('div');detail.className='history-detail';
       const title=document.createElement('strong');title.textContent=match.players[entry.player].name;detail.append(title);
       const text=document.createElement('span');
       if(entry.kind==='ladder'){text.textContent=entry.from+' → '+entry.landing+' · Tangga ke '+entry.to;text.className='ladder-text';}
       else if(entry.kind==='snake'){text.textContent=entry.from+' → '+entry.landing+' · Ular ke '+entry.to;text.className='snake-text';}
-      else if(entry.kind==='overshoot'){text.textContent='Tetap di '+entry.from+' · harus tepat 1200';}
+      else if(entry.kind==='overshoot'){text.textContent='Tetap di '+entry.from+' · harus tepat 100';}
       else{text.textContent=entry.from+' → '+entry.to+(entry.kind==='win'?' · Menang!':'');}
       detail.append(text);
       const die=document.createElement('span');die.className='history-die';die.textContent=entry.dice;die.setAttribute('aria-label','Dadu '+entry.dice);
@@ -285,7 +332,7 @@ if(typeof document!=='undefined') {
     }
     function scheduleAI(){
       clearTimeout(aiTimer);aiTimer=null;
-      if(onlineMode()||busy||blocked()||match.winner!==null||!match.players[match.turn].ai)return;
+      if(onlineMode()||!localReady||busy||blocked()||match.winner!==null||!match.players[match.turn].ai)return;
       const version=generation;
       aiTimer=setTimeout(()=>{if(version===generation&&!blocked())takeTurn(true);},timings().ai);
     }
@@ -308,7 +355,7 @@ if(typeof document!=='undefined') {
     }
     // One roll is exclusively responsible for the entire movement, including a ladder or snake.
     async function takeTurn(isAI=false) {
-      if(onlineMode()||busy||blocked()||match.winner!==null||match.players[match.turn].ai!==isAI)return;
+      if(onlineMode()||!localReady||busy||blocked()||match.winner!==null||match.players[match.turn].ai!==isAI)return;
       const version=generation,index=match.turn,player=match.players[index];
       busy=true;clearTimeout(aiTimer);aiTimer=null;
       activeMessage=player.name+' sedang melempar dadu…';render();
@@ -323,7 +370,7 @@ if(typeof document!=='undefined') {
       renderDice(result);$('dice-result').textContent='Hasil dadu: '+result;
       const move=planMove(player.position,result);
       if(move.kind==='overshoot'){
-        activeMessage=player.name+' perlu angka tepat untuk mencapai 1200. Bidak tetap di '+move.from+'.';
+        activeMessage=player.name+' perlu angka tepat untuk mencapai 100. Bidak tetap di '+move.from+'.';
         $('board-message').textContent=activeMessage;
         if(!await waitActive(timings().step*2,version))return;
       }else{
@@ -340,7 +387,7 @@ if(typeof document!=='undefined') {
       if(version!==generation)return;
       const entry=applyRoll(match,result);displayPositions[index]=entry.to;addHistory(entry);busy=false;
       if(match.winner!==null){
-        activeMessage=player.name+' menang! Berhasil mencapai kotak 1200.';
+        activeMessage=player.name+' menang! Berhasil mencapai kotak 100.';
         render();showWin();return;
       }
       const event=entry.kind==='snake'||entry.kind==='ladder'?player.name+(entry.kind==='ladder'?' naik tangga':' turun karena ular')+' '+entry.landing+' → '+entry.to+'. ':entry.kind==='overshoot'?player.name+' tetap di '+entry.from+'. ':player.name+' tiba di kotak '+entry.to+'. ';
@@ -351,7 +398,7 @@ if(typeof document!=='undefined') {
     function showWin(){
       sound('win');$('winner-name').textContent=match.players[match.winner].name+' menang!';
       $('win-new').hidden=onlineMode()&&roomState?.yourSeat!==0;
-      $('win-description').textContent='Mencapai kotak 1200 setelah '+match.rolls+' lemparan dalam permainan.';
+      $('win-description').textContent='Mencapai kotak 100 setelah '+match.rolls+' lemparan dalam permainan.';
       clearConfetti();const colors=['#f6bf4e','#4dab83','#68a9f5','#e88268','#b9e079'];
       for(let i=0;i<65;i++){
         const c=document.createElement('i');c.style.left=Math.random()*100+'%';c.style.background=colors[i%colors.length];c.style.setProperty('--duration',2+Math.random()*2+'s');c.style.setProperty('--delay',Math.random()*.5+'s');c.style.setProperty('--drift',(Math.random()-.5)*200+'px');$('confetti').append(c);
@@ -361,11 +408,11 @@ if(typeof document!=='undefined') {
     }
     function restart(mode){
       generation++;clearTimeout(aiTimer);aiTimer=null;haltSound();clearConfetti();
-      match=createMatch(mode);displayPositions=[0,0];busy=false;paused=false;
+      match=createMatch(mode);localReady=false;localAnimals=[null,null];displayPositions=[0,0];busy=false;paused=false;
       $('dice').classList.remove('rolling');renderDice(1);$('dice').setAttribute('aria-label','Dadu belum dilempar');$('dice-result').textContent='Lempar untuk mulai';
       $('history-list').replaceChildren();$('history-empty').hidden=false;$('history-count').textContent='0 lemparan';
       for(let i=0;i<2;i++){$('token-'+i).classList.remove('teleport');moveToken(i,0,false);}
-      activeMessage=match.players[0].name+' mendapat giliran pertama. '+(match.players[0].ai?'Komputer akan melempar otomatis.':'Lempar dadu untuk mulai!');
+      activeMessage='Pilih bidak binatang untuk kedua pemain, lalu mulai permainan.';
       focusPlayer(0,true);render();scheduleAI();
     }
     function showDialog(id){
@@ -391,11 +438,11 @@ if(typeof document!=='undefined') {
     function rememberRoom(){try{if(roomSession)sessionStorage.setItem(ROOM_SESSION_KEY,JSON.stringify(roomSession));else sessionStorage.removeItem(ROOM_SESSION_KEY);}catch{}}
     function lobby(action,code=''){
       if(onlineMode())return;
-      roomAction=action;$('room-dialog-title').textContent=action==='create'?'Create Room':'Join Room';
+      roomAction=action;roomAnimal=null;updatePicker($('room-animal-picker'),null);$('room-selected-animal').textContent='Belum memilih';$('room-dialog-title').textContent=action==='create'?'Create Room':'Join Room';
       $('room-code-field').hidden=action!=='join';$('room-input').required=action==='join';
       if(code)$('room-input').value=code;
       $('tab-create').classList.toggle('selected',action==='create');$('tab-join').classList.toggle('selected',action==='join');
-      $('room-submit').textContent=action==='create'?'Buat room':'Gabung room';
+      $('room-submit').textContent=action==='create'?'Buat room':'Gabung room';$('room-submit').disabled=true;
       $('room-hint').textContent=action==='create'?'Bagikan kode room ke teman setelah room dibuat.':'Masukkan kode undangan dari teman Anda.';
       $('room-error').hidden=true;
       if(!$('room-dialog').open)showDialog('room-dialog');
@@ -432,7 +479,7 @@ if(typeof document!=='undefined') {
     function roomMessage(state){
       if(state.status==='waiting')return 'Room siap. Tunggu teman bergabung.';
       if(state.status==='closed')return 'Room telah ditutup oleh salah satu pemain.';
-      if(state.status==='finished')return match.players[match.winner].name+' menang! Berhasil mencapai kotak 1200.';
+      if(state.status==='finished')return match.players[match.winner].name+' menang! Berhasil mencapai kotak 100.';
       return match.turn===state.yourSeat?'Giliran Anda! Lempar dadu untuk bermain.':'Menunggu '+match.players[match.turn].name+' melempar dadu…';
     }
     async function adoptRoom(state,animate=true){
@@ -471,12 +518,13 @@ if(typeof document!=='undefined') {
       event.preventDefault();if(roomPending||onlineMode())return;
       roomPending=true;$('room-submit').disabled=true;$('tab-create').disabled=true;$('tab-join').disabled=true;$('room-error').hidden=true;
       try{
-        const fields={name:$('room-name').value};if(roomAction==='join')fields.code=$('room-input').value.trim().toUpperCase();
+        if(!validAnimal(roomAnimal))throw Error('Pilih bidak binatang terlebih dahulu.');
+        const fields={name:$('room-name').value,animal:roomAnimal};if(roomAction==='join')fields.code=$('room-input').value.trim().toUpperCase();
         const result=await requestRoom(roomAction,fields);
         if($('room-dialog').open)$('room-dialog').close();
         startRoom({code:result.room.code,token:result.token},result.room);
       }catch(error){$('room-error').textContent=error.message;$('room-error').hidden=false;}
-      finally{roomPending=false;$('room-submit').disabled=false;$('tab-create').disabled=false;$('tab-join').disabled=false;}
+      finally{roomPending=false;$('room-submit').disabled=!validAnimal(roomAnimal);$('tab-create').disabled=false;$('tab-join').disabled=false;}
     }
     function startRoom(session,state){
       restart('pvp');roomSession=session;roomState=null;roomConnection='';roomPaused=false;roomRequest=false;roomLastActivity=Date.now();rememberRoom();
@@ -507,6 +555,10 @@ if(typeof document!=='undefined') {
       catch{window.prompt('Salin '+(invite?'link undangan':'kode room')+':',value);}
     }
     function bind(){
+      fillAnimalPicker($('pick-0'),key=>chooseLocal(0,key));
+      fillAnimalPicker($('pick-1'),key=>chooseLocal(1,key));
+      fillAnimalPicker($('room-animal-picker'),key=>{if(roomPending)return;roomAnimal=key;updatePicker($('room-animal-picker'),key);$('room-selected-animal').textContent=animalLabel(key);$('room-submit').disabled=false;$('room-error').hidden=true;});
+      $('start-game').addEventListener('click',startLocal);
       $('zoom-select').addEventListener('change',e=>setZoom(e.target.value));
       $('follow-token').addEventListener('change',e=>{autoFollow=e.target.checked;if(autoFollow)focusPlayer(match.turn,true);});
       $('find-player-0').addEventListener('click',()=>focusPlayer(0,true));
@@ -538,7 +590,7 @@ if(typeof document!=='undefined') {
       document.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',()=>$(button.dataset.close).close()));
       modalIds.forEach(id=>$(id).addEventListener('close',()=>{render();scheduleAI();}));
     }
-    boardCells();drawBoard();bind();render();setZoom('normal');
+    boardCells();drawBoard();bind();render();setZoom('fit');
     const invitation=new URLSearchParams(location.search).get('room');
     let savedRoom;try{savedRoom=JSON.parse(sessionStorage.getItem(ROOM_SESSION_KEY)||'null');}catch{}
     if(savedRoom&&typeof savedRoom.code==='string'&&typeof savedRoom.token==='string'&&(!invitation||invitation.toUpperCase()===savedRoom.code))startRoom(savedRoom);

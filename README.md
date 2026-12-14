@@ -16,7 +16,8 @@ Mode lokal tidak membutuhkan server, Node.js, npm, database, API, atau internet 
 - Lempar dadu 1–6 dan maju mengikuti papan zigzag.
 - Tangga hanya aktif ketika bidak mendarat di kaki tangga; ular hanya aktif ketika mendarat di kepala.
 - Giliran berganti setelah setiap lemparan (tidak ada giliran tambahan saat dadu 6).
-- Papan 40 kolom × 30 baris berisi 1.200 kotak, 30 tangga dan 18 ular. Jika melewati 1200, tetap di posisi asal. Pemain pertama mencapai tepat 1200 menang.
+- Papan 10 × 10 berisi 100 kotak, 8 tangga dan 7 ular, dengan ukuran visual diperbesar. Jika melewati 100, tetap di posisi asal. Pemain pertama mencapai tepat 100 menang.
+- Pilih dua bidak binatang berbeda dari 12 pilihan sebelum menekan Mulai permainan. Mode AI juga memakai binatang yang dipilih.
 - Gunakan pilihan zoom (Lihat semua, Ringkas, Normal, Besar), geser papan, atau klik tombol posisi pemain dan Finish. Ikuti bidak membuat viewport mengikuti pergerakan bidak secara otomatis.
 - Pada mode komputer, AI melempar otomatis. Pause menjeda, Resume melanjutkan.
 - Pengaturan suara dan kecepatan disimpan dengan localStorage apabila browser mengizinkan.
@@ -43,19 +44,19 @@ Dari terminal VS Code, jalankan:
 ```bash
 node --test tests/game.test.cjs
 ```
-Pengujian memeriksa 1.200 koordinat, semua 7.200 kombinasi posisi/dadu, 30 tangga,
-18 ular, giliran dan mode pemain, overshoot, pemenang, dan 1.000 simulasi pertandingan.
+Pengujian memeriksa 100 koordinat, semua 600 kombinasi posisi/dadu, 8 tangga,
+7 ular, giliran dan mode pemain, overshoot, pemenang, dan 1.000 simulasi pertandingan.
 
 ## Multiplayer Online (2 pemain)
 
-1. Buka situs Vercel, klik **Create Room**, masukkan nama, lalu buat room.
-2. Salin kode 8 karakter atau link undangan. Teman membuka situs dari perangkat lain dan memilih **Join Room**.
+1. Buka situs Vercel, klik **Create Room**, masukkan nama, pilih binatang, lalu buat room.
+2. Salin kode 8 karakter atau link undangan. Teman membuka situs dari perangkat lain dan memilih **Join Room** dan memilih binatang yang berbeda dari host.
 3. Setelah keduanya terhubung, pemain bergantian melempar dadu. Host dapat memulai ulang ketika pertandingan selesai.
 4. Refresh tab yang sama akan menyambungkan kembali sesi jika room masih aktif. Keluar menutup room. Room kedaluwarsa 6 jam setelah perubahan terakhir; file storage terhapus otomatis sekitar 1 hari setelah penulisan terakhir.
 
 ### Arsitektur & deployment
 
-Mode lokal tetap dapat dimainkan dengan membuka `index.html`. Online membutuhkan Node.js Vercel Function (`api/room.js`) dan Vercel Blob **private** yang terhubung ke project (environment variable `BLOB_READ_WRITE_TOKEN`). Never expose this token in frontend or commit it. Server membuat dadu, memvalidasi token, giliran, dan revisi, menyimpan state dengan ETag compare-and-swap. Sinkronisasi via polling (sekitar 2,5–10 detik sesuai giliran), dijeda ketika tab tersembunyi atau 5 menit tidak aktif; gunakan Sinkronkan untuk melanjutkan. Tidak ada login, hanya kode undangan dan token sesi per pemain. Riwayat online menyimpan 250 lemparan terakhir. Room versi lama 10 × 10 tidak kompatibel; buat room baru setelah update. Kuota Vercel Blob/Functions berlaku; cocok untuk permainan kasual, bukan server skala besar.
+Mode lokal tetap dapat dimainkan dengan membuka `index.html`. Online membutuhkan Node.js Vercel Function (`api/room.js`) dan Vercel Blob **private** yang terhubung ke project (environment variable `BLOB_READ_WRITE_TOKEN`). Never expose this token in frontend or commit it. Server membuat dadu, memvalidasi token, giliran, dan revisi, menyimpan state dengan ETag compare-and-swap. Sinkronisasi via polling (sekitar 2,5–10 detik sesuai giliran), dijeda ketika tab tersembunyi atau 5 menit tidak aktif; gunakan Sinkronkan untuk melanjutkan. Tidak ada login, hanya kode undangan dan token sesi per pemain. Riwayat online menyimpan 250 lemparan terakhir. Room versi lama 40 × 30 dan versi tanpa pilihan binatang tidak kompatibel; buat room baru setelah update. Kuota Vercel Blob/Functions berlaku; cocok untuk permainan kasual, bukan server skala besar.
 
 - `npm install`
 - `npm test` — uji aturan lokal dan logika room.
