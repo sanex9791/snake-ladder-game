@@ -5,8 +5,19 @@
  * Links intentionally have unique endpoints, so one roll can trigger one link.
  */
 const SnakesLadders = (() => {
-  const LADDERS = Object.freeze({3:24, 8:31, 15:46, 28:52, 41:63, 57:77, 69:92, 74:95});
-  const SNAKES = Object.freeze({17:5, 33:12, 48:26, 61:39, 71:50, 86:65, 98:79});
+  const COLS=40, ROWS=30, FINISH=COLS*ROWS, BOARD_VERSION='40x30-v1';
+  const LADDERS={}, SNAKES={};
+  // Six zones of five rows. Alternate mirrored layouts; all endpoints are unique.
+  // Ladders are deliberately more frequent and longer to balance the bigger board.
+  const square=(row,col)=>row*COLS+(row%2===0?col+1:COLS-col);
+  const ladders=[[0,2,2,5],[0,14,4,12],[1,18,4,18],[1,27,4,29],[0,34,3,32]];
+  const snakes=[[3,9,1,8],[4,23,2,22],[4,37,2,38]];
+  for(let zone=0;zone<6;zone++){
+    const project=(r,c)=>square(zone*5+r,zone%2?COLS-1-c:c);
+    for(const [r,c,tr,tc] of ladders)LADDERS[project(r,c)]=project(tr,tc);
+    for(const [r,c,tr,tc] of snakes)SNAKES[project(r,c)]=project(tr,tc);
+  }
+  Object.freeze(LADDERS);Object.freeze(SNAKES);
   const MODES = Object.freeze({
     pvp: [{name:'Pemain 1',ai:false},{name:'Pemain 2',ai:false}],
     pvc: [{name:'Pemain 1',ai:false},{name:'Komputer',ai:true}],
@@ -14,23 +25,23 @@ const SnakesLadders = (() => {
   });
   function createMatch(mode='pvp') {
     if (!Object.hasOwn(MODES, mode)) throw new RangeError('Mode tidak valid');
-    return {mode, players:MODES[mode].map(p=>({...p,position:0})), turn:0, winner:null, history:[], rolls:0};
+    return {mode,boardVersion:BOARD_VERSION, players:MODES[mode].map(p=>({...p,position:0})), turn:0, winner:null, history:[], rolls:0};
   }
   function gridPosition(number) {
-    if (!Number.isInteger(number)||number<1||number>100) throw new RangeError('Kotak tidak valid');
-    const row=Math.floor((number-1)/10), offset=(number-1)%10;
-    return {row:9-row,col:row%2===0?offset:9-offset};
+    if (!Number.isInteger(number)||number<1||number>FINISH) throw new RangeError('Kotak tidak valid');
+    const row=Math.floor((number-1)/COLS), offset=(number-1)%COLS;
+    return {row:ROWS-1-row,col:row%2===0?offset:COLS-1-offset};
   }
   function rollDice(random=Math.random) {
     return Math.min(6, Math.max(1, Math.floor(random()*6)+1));
   }
   function planMove(position,dice) {
-    if (!Number.isInteger(dice)||dice<1||dice>6||!Number.isInteger(position)||position<0||position>99) throw new RangeError('Langkah tidak valid');
+    if (!Number.isInteger(dice)||dice<1||dice>6||!Number.isInteger(position)||position<0||position>=FINISH) throw new RangeError('Langkah tidak valid');
     const landing=position+dice;
-    if(landing>100) return {from:position,dice,path:[],landing:position,to:position,kind:'overshoot'};
+    if(landing>FINISH) return {from:position,dice,path:[],landing:position,to:position,kind:'overshoot'};
     const path=Array.from({length:dice},(_,i)=>position+i+1);
     const ladder=LADDERS[landing], snake=SNAKES[landing];
-    return {from:position,dice,path,landing,to:ladder??snake??landing,kind:ladder?'ladder':snake?'snake':landing===100?'win':'normal'};
+    return {from:position,dice,path,landing,to:ladder??snake??landing,kind:ladder?'ladder':snake?'snake':landing===FINISH?'win':'normal'};
   }
   function applyRoll(match,dice) {
     if(match.winner!==null) throw new Error('Permainan telah berakhir');
@@ -40,17 +51,17 @@ const SnakesLadders = (() => {
     match.rolls++;
     const entry={...movement,player,number:match.rolls};
     match.history.push(entry);
-    if(movement.to===100) match.winner=player;
+    if(movement.to===FINISH) match.winner=player;
     else match.turn=1-player;
     return entry;
   }
-  return {LADDERS,SNAKES,MODES,createMatch,gridPosition,rollDice,planMove,applyRoll};
+  return {COLS,ROWS,FINISH,BOARD_VERSION,LADDERS,SNAKES,MODES,createMatch,gridPosition,rollDice,planMove,applyRoll};
 })();
 if(typeof module!=='undefined' && module.exports) module.exports=SnakesLadders;
 
 if(typeof document!=='undefined') {
   (() => {
-    const {LADDERS,SNAKES,createMatch,gridPosition,rollDice,planMove,applyRoll}=SnakesLadders;
+    const {COLS,ROWS,FINISH,BOARD_VERSION,LADDERS,SNAKES,createMatch,gridPosition,rollDice,planMove,applyRoll}=SnakesLadders;
     const $=id=>document.getElementById(id);
     const SPEEDS={slow:{step:400,roll:1100,link:1200,ai:1100},normal:{step:225,roll:750,link:800,ai:700},fast:{step:90,roll:360,link:400,ai:220}};
     let preferences={sound:true,speed:'normal'};
@@ -63,7 +74,9 @@ if(typeof document!=='undefined') {
     let displayPositions=[0,0], activeMessage='Pemain 1 mendapat giliran pertama. Lempar dadu untuk mulai!';
     let audio=null;
     let roomSession=null, roomState=null, roomAction='create', roomPending=false, roomRequest=false, roomTimer=null, roomConnection='', roomLastActivity=Date.now(), roomPaused=false;
-    const ROOM_SESSION_KEY='ular-tangga-online-v1';
+    const ROOM_SESSION_KEY='ular-tangga-online-40x30-v1';
+    const ART_W=COLS*100, ART_H=ROWS*100;
+    let zoomMode='normal', autoFollow=true;
     const onlineMode=()=>roomSession!==null;
     const snakeArt=new Map();
     const modalIds=['settings-dialog','help-dialog','new-dialog','win-dialog','room-dialog'];
@@ -101,23 +114,27 @@ if(typeof document!=='undefined') {
     }
     function boardCells(){
       const frag=document.createDocumentFragment();
-      const byCoordinate=Array(100);
-      for(let n=1;n<=100;n++){
+      const byCoordinate=Array(FINISH);
+      for(let n=1;n<=FINISH;n++){
         const {row,col}=gridPosition(n);
-        byCoordinate[row*10+col]=n;
+        byCoordinate[row*COLS+col]=n;
       }
       byCoordinate.forEach((n,index)=>{
         const cell=document.createElement('div');
-        cell.className='cell tone-'+((Math.floor(index/10)*3+(index%10)*2)%5);
-        if(n===100)cell.classList.add('finish');
+        cell.className='cell tone-'+((Math.floor(index/COLS)*3+(index%COLS)*2)%5);
+        if(n===FINISH)cell.classList.add('finish');
         if(n===1)cell.classList.add('first');
         cell.dataset.number=n;
         const num=document.createElement('span');num.className='cell-num';num.textContent=n;cell.append(num);
-        if(n===100){const star=document.createElement('span');star.className='finish-star';star.textContent='★';star.setAttribute('aria-hidden','true');cell.append(star);}
+        if(n===FINISH){const star=document.createElement('span');star.className='finish-star';star.textContent='★';star.setAttribute('aria-hidden','true');cell.append(star);}
         let label='Kotak '+n;
         if(LADDERS[n])label+=': tangga ke '+LADDERS[n];
         if(SNAKES[n])label+=': ular ke '+SNAKES[n];
         cell.title=label;cell.setAttribute('aria-label',label);
+        if(LADDERS[n]||SNAKES[n]){
+          const tag=document.createElement('span');tag.className='link-marker '+(LADDERS[n]?'up':'down');
+          tag.textContent=(LADDERS[n]?'↑':'↓')+(LADDERS[n]||SNAKES[n]);cell.append(tag);
+        }
         frag.append(cell);
       });
       $('cells').append(frag);
@@ -145,7 +162,7 @@ if(typeof document!=='undefined') {
     function snakePoints(from,to,index){
       const a=center(from),b=center(to),dx=b.x-a.x,dy=b.y-a.y;
       const length=Math.hypot(dx,dy),nx=-dy/length,ny=dx/length;
-      const amplitude=Math.min(45,length*.15,Math.min(a.x,b.x,1000-a.x,1000-b.x)-21),waves=length>340?2.8:2;
+      const amplitude=Math.min(45,length*.15,Math.min(a.x,b.x,a.y,b.y,ART_W-a.x,ART_W-b.x,ART_H-a.y,ART_H-b.y)-21),waves=length>340?2.8:2;
       return Array.from({length:101},(_,i)=>{
         const t=i/100;
         const w=Math.sin(t*Math.PI*waves*2)*(Math.sin(Math.PI*t)**.6)*amplitude*(index%2===0?1:-1);
@@ -184,9 +201,29 @@ if(typeof document!=='undefined') {
     function drawBoard(){
       const canvas=$('board-art'),ctx=canvas.getContext('2d');
       if(!ctx)return;
-      ctx.clearRect(0,0,1000,1000);
+      ctx.clearRect(0,0,ART_W,ART_H);
       Object.entries(LADDERS).forEach(([from,to])=>drawLadder(ctx,+from,to));
       Object.entries(SNAKES).forEach(([from,to],index)=>drawSnake(ctx,+from,to,index));
+    }
+    function focusPoint(p,force=false){
+      if(!autoFollow&&!force)return;
+      const view=$('board-viewport'), board=$('board');
+      const x=p.x/ART_W*board.clientWidth,y=p.y/ART_H*board.clientHeight;
+      const pad=Math.min(75,view.clientWidth*.18,view.clientHeight*.18);
+      if(force||x<view.scrollLeft+pad||x>view.scrollLeft+view.clientWidth-pad||y<view.scrollTop+pad||y>view.scrollTop+view.clientHeight-pad){
+        view.scrollTo({left:Math.max(0,x-view.clientWidth/2),top:Math.max(0,y-view.clientHeight/2),behavior:'instant'});
+      }
+    }
+    function focusPlayer(index,force=false){focusPoint(center(displayPositions[index]||1),force);}
+    function setZoom(mode){
+      zoomMode=mode;
+      const view=$('board-viewport'),board=$('board');
+      const size=mode==='fit'?Math.max(5,Math.floor(Math.min((view.clientWidth-1)/COLS,(view.clientHeight-1)/ROWS))):mode==='large'?64:mode==='small'?30:46;
+      board.style.setProperty('--cell-size',size+'px');
+      board.classList.toggle('overview',mode==='fit');
+      $('zoom-select').value=mode;
+      const target=busy?match.turn:match.winner??match.turn;
+      focusPlayer(target,true);
     }
     function moveToken(index,number,animate=true){
       displayPositions[index]=number;
@@ -196,10 +233,11 @@ if(typeof document!=='undefined') {
       if(number===0){token.hidden=true;return;}
       const p=center(number);
       token.style.transition=animate?'left '+Math.min(timings().step*.85,190)+'ms ease-out, top '+Math.min(timings().step*.85,190)+'ms ease-out':'none';
-      token.style.left=(p.x+(index===0?-17:17))/10+'%';
-      token.style.top=(p.y+15)/10+'%';
+      token.style.left=(p.x+(index===0?-17:17))/ART_W*100+'%';
+      token.style.top=(p.y+15)/ART_H*100+'%';
       token.hidden=false; 
-      $('pos-'+index).textContent=number;$('progress-'+index).style.width=number+'%';
+      $('pos-'+index).textContent=number;$('progress-'+index).style.width=number/FINISH*100+'%';
+      if(animate)focusPoint(p);
     }
     function renderDice(value){
       $('dice').dataset.value=value;
@@ -213,7 +251,7 @@ if(typeof document!=='undefined') {
         $('turn-'+i).hidden=!isActive;
         $('player-'+i).classList.toggle('active',isActive);
         $('token-'+i).classList.toggle('active',isActive);
-        $('pos-'+i).textContent=displayPositions[i];$('progress-'+i).style.width=displayPositions[i]+'%';
+        $('pos-'+i).textContent=displayPositions[i];$('progress-'+i).style.width=displayPositions[i]/FINISH*100+'%';
       });
       $('round-number').textContent='Ronde '+(Math.floor(match.rolls/2)+1);
       $('mode-select').value=onlineMode()?'online':match.mode;
@@ -239,7 +277,7 @@ if(typeof document!=='undefined') {
       const text=document.createElement('span');
       if(entry.kind==='ladder'){text.textContent=entry.from+' → '+entry.landing+' · Tangga ke '+entry.to;text.className='ladder-text';}
       else if(entry.kind==='snake'){text.textContent=entry.from+' → '+entry.landing+' · Ular ke '+entry.to;text.className='snake-text';}
-      else if(entry.kind==='overshoot'){text.textContent='Tetap di '+entry.from+' · harus tepat 100';}
+      else if(entry.kind==='overshoot'){text.textContent='Tetap di '+entry.from+' · harus tepat 1200';}
       else{text.textContent=entry.from+' → '+entry.to+(entry.kind==='win'?' · Menang!':'');}
       detail.append(text);
       const die=document.createElement('span');die.className='history-die';die.textContent=entry.dice;die.setAttribute('aria-label','Dadu '+entry.dice);
@@ -263,7 +301,7 @@ if(typeof document!=='undefined') {
         if(!await waitActive(timings().link/steps,version))return false;
         const t=i/steps;
         const p=move.kind==='snake'&&pts?pts[Math.round(t*100)]:{x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t};
-        token.style.left=(p.x+(index===0?-17:17))/10+'%';token.style.top=(p.y+15)/10+'%';
+        token.style.left=(p.x+(index===0?-17:17))/ART_W*100+'%';token.style.top=(p.y+15)/ART_H*100+'%';focusPoint(p);
       }
       moveToken(index,move.to,false);token.classList.remove('teleport');
       return true;
@@ -285,7 +323,7 @@ if(typeof document!=='undefined') {
       renderDice(result);$('dice-result').textContent='Hasil dadu: '+result;
       const move=planMove(player.position,result);
       if(move.kind==='overshoot'){
-        activeMessage=player.name+' perlu angka tepat untuk mencapai 100. Bidak tetap di '+move.from+'.';
+        activeMessage=player.name+' perlu angka tepat untuk mencapai 1200. Bidak tetap di '+move.from+'.';
         $('board-message').textContent=activeMessage;
         if(!await waitActive(timings().step*2,version))return;
       }else{
@@ -302,7 +340,7 @@ if(typeof document!=='undefined') {
       if(version!==generation)return;
       const entry=applyRoll(match,result);displayPositions[index]=entry.to;addHistory(entry);busy=false;
       if(match.winner!==null){
-        activeMessage=player.name+' menang! Berhasil mencapai kotak 100.';
+        activeMessage=player.name+' menang! Berhasil mencapai kotak 1200.';
         render();showWin();return;
       }
       const event=entry.kind==='snake'||entry.kind==='ladder'?player.name+(entry.kind==='ladder'?' naik tangga':' turun karena ular')+' '+entry.landing+' → '+entry.to+'. ':entry.kind==='overshoot'?player.name+' tetap di '+entry.from+'. ':player.name+' tiba di kotak '+entry.to+'. ';
@@ -313,7 +351,7 @@ if(typeof document!=='undefined') {
     function showWin(){
       sound('win');$('winner-name').textContent=match.players[match.winner].name+' menang!';
       $('win-new').hidden=onlineMode()&&roomState?.yourSeat!==0;
-      $('win-description').textContent='Mencapai kotak 100 setelah '+match.rolls+' lemparan dalam permainan.';
+      $('win-description').textContent='Mencapai kotak 1200 setelah '+match.rolls+' lemparan dalam permainan.';
       clearConfetti();const colors=['#f6bf4e','#4dab83','#68a9f5','#e88268','#b9e079'];
       for(let i=0;i<65;i++){
         const c=document.createElement('i');c.style.left=Math.random()*100+'%';c.style.background=colors[i%colors.length];c.style.setProperty('--duration',2+Math.random()*2+'s');c.style.setProperty('--delay',Math.random()*.5+'s');c.style.setProperty('--drift',(Math.random()-.5)*200+'px');$('confetti').append(c);
@@ -328,7 +366,7 @@ if(typeof document!=='undefined') {
       $('history-list').replaceChildren();$('history-empty').hidden=false;$('history-count').textContent='0 lemparan';
       for(let i=0;i<2;i++){$('token-'+i).classList.remove('teleport');moveToken(i,0,false);}
       activeMessage=match.players[0].name+' mendapat giliran pertama. '+(match.players[0].ai?'Komputer akan melempar otomatis.':'Lempar dadu untuk mulai!');
-      render();scheduleAI();
+      focusPlayer(0,true);render();scheduleAI();
     }
     function showDialog(id){
       clearTimeout(aiTimer);aiTimer=null;$(id).showModal();render();
@@ -343,7 +381,7 @@ if(typeof document!=='undefined') {
       if(location.protocol==='file:')throw Error('Mode online tersedia pada situs Vercel, bukan file HTML lokal.');
       const controller=new AbortController(), timeout=setTimeout(()=>controller.abort(),12000);
       try{
-        const response=await fetch('/api/room',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...fields}),signal:controller.signal,cache:'no-store'});
+        const response=await fetch('/api/room',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,boardVersion:BOARD_VERSION,...fields}),signal:controller.signal,cache:'no-store'});
         let data;try{data=await response.json();}catch{throw Error('Layanan room belum tersedia. Coba lagi.');}
         if(!response.ok){const error=Error(data.error||'Koneksi bermasalah.');error.status=response.status;throw error;}
         return data;
@@ -394,7 +432,7 @@ if(typeof document!=='undefined') {
     function roomMessage(state){
       if(state.status==='waiting')return 'Room siap. Tunggu teman bergabung.';
       if(state.status==='closed')return 'Room telah ditutup oleh salah satu pemain.';
-      if(state.status==='finished')return match.players[match.winner].name+' menang! Berhasil mencapai kotak 100.';
+      if(state.status==='finished')return match.players[match.winner].name+' menang! Berhasil mencapai kotak 1200.';
       return match.turn===state.yourSeat?'Giliran Anda! Lempar dadu untuk bermain.':'Menunggu '+match.players[match.turn].name+' melempar dadu…';
     }
     async function adoptRoom(state,animate=true){
@@ -413,6 +451,7 @@ if(typeof document!=='undefined') {
       roomState=state;match=state.match;busy=false;
       if(!previous||state.revision!==previous.revision)roomLastActivity=Date.now();
       match.players.forEach((p,i)=>moveToken(i,p.position,false));syncHistory();
+      if(!previous||previous.revision!==state.revision)focusPlayer(entry?.player??state.match.turn);
       renderDice(entry?.dice||1);$('dice-result').textContent=entry?'Hasil dadu: '+entry.dice:'Lempar untuk mulai';
       activeMessage=roomMessage(state);roomConnection='';render();
       if(previous&&previous.status!=='finished'&&state.status==='finished')showWin();
@@ -468,6 +507,12 @@ if(typeof document!=='undefined') {
       catch{window.prompt('Salin '+(invite?'link undangan':'kode room')+':',value);}
     }
     function bind(){
+      $('zoom-select').addEventListener('change',e=>setZoom(e.target.value));
+      $('follow-token').addEventListener('change',e=>{autoFollow=e.target.checked;if(autoFollow)focusPlayer(match.turn,true);});
+      $('find-player-0').addEventListener('click',()=>focusPlayer(0,true));
+      $('find-player-1').addEventListener('click',()=>focusPlayer(1,true));
+      $('find-finish').addEventListener('click',()=>focusPoint(center(FINISH),true));
+      window.addEventListener('resize',()=>{if(zoomMode==='fit')setZoom('fit');});
       $('roll-button').addEventListener('click',()=>onlineMode()?onlineMove('roll'):takeTurn(false));
       $('pause-button').addEventListener('click',()=>{paused=!paused;clearTimeout(aiTimer);aiTimer=null;if(paused)haltSound();render();scheduleAI();});
       $('new-button').addEventListener('click',()=>onlineMode()?onlineMove('rematch'):openNew());
@@ -493,7 +538,7 @@ if(typeof document!=='undefined') {
       document.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',()=>$(button.dataset.close).close()));
       modalIds.forEach(id=>$(id).addEventListener('close',()=>{render();scheduleAI();}));
     }
-    boardCells();drawBoard();bind();render();
+    boardCells();drawBoard();bind();render();setZoom('normal');
     const invitation=new URLSearchParams(location.search).get('room');
     let savedRoom;try{savedRoom=JSON.parse(sessionStorage.getItem(ROOM_SESSION_KEY)||'null');}catch{}
     if(savedRoom&&typeof savedRoom.code==='string'&&typeof savedRoom.token==='string'&&(!invitation||invitation.toUpperCase()===savedRoom.code))startRoom(savedRoom);

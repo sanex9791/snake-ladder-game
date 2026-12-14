@@ -1,7 +1,7 @@
 # Ular Tangga — Arena Permainan
 
 Game browser vanilla HTML5, CSS3, JavaScript, Canvas dan efek suara WAV orisinal.
-Tidak membutuhkan server, Node.js, npm, database, API, atau internet untuk bermain.
+Mode lokal tidak membutuhkan server, Node.js, npm, database, API, atau internet untuk bermain. Mode online membutuhkan situs Vercel.
 
 ## Cara menjalankan di Windows / VS Code
 
@@ -9,14 +9,15 @@ Tidak membutuhkan server, Node.js, npm, database, API, atau internet untuk berma
 2. Buka folder `snake-ladder-game` di VS Code (File > Open Folder).
 3. Klik dua kali `index.html` dari File Explorer; game terbuka di browser.
    Alternatif: gunakan extension Live Server jika sudah terpasang.
-4. Pilih salah satu dari 3 mode. Konfirmasi permainan baru bila diminta.
+4. Pilih salah satu dari tiga mode lokal atau Multiplayer Online pada situs Vercel. Konfirmasi permainan baru bila diminta.
 
 ## Aturan
 - Kedua bidak mulai di luar papan, posisi 0.
 - Lempar dadu 1–6 dan maju mengikuti papan zigzag.
 - Tangga hanya aktif ketika bidak mendarat di kaki tangga; ular hanya aktif ketika mendarat di kepala.
 - Giliran berganti setelah setiap lemparan (tidak ada giliran tambahan saat dadu 6).
-- Jika melewati 100, tetap di posisi asal. Pemain pertama mencapai tepat 100 menang.
+- Papan 40 kolom × 30 baris berisi 1.200 kotak, 30 tangga dan 18 ular. Jika melewati 1200, tetap di posisi asal. Pemain pertama mencapai tepat 1200 menang.
+- Gunakan pilihan zoom (Lihat semua, Ringkas, Normal, Besar), geser papan, atau klik tombol posisi pemain dan Finish. Ikuti bidak membuat viewport mengikuti pergerakan bidak secara otomatis.
 - Pada mode komputer, AI melempar otomatis. Pause menjeda, Resume melanjutkan.
 - Pengaturan suara dan kecepatan disimpan dengan localStorage apabila browser mengizinkan.
 - Riwayat langkah tersimpan selama pertandingan di halaman; New Game atau reload memulai pertandingan baru.
@@ -42,8 +43,8 @@ Dari terminal VS Code, jalankan:
 ```bash
 node --test tests/game.test.cjs
 ```
-Pengujian memeriksa 100 koordinat, semua 600 kombinasi posisi/dadu, 8 tangga,
-7 ular, giliran dan mode pemain, overshoot, pemenang, dan 1.000 simulasi pertandingan.
+Pengujian memeriksa 1.200 koordinat, semua 7.200 kombinasi posisi/dadu, 30 tangga,
+18 ular, giliran dan mode pemain, overshoot, pemenang, dan 1.000 simulasi pertandingan.
 
 ## Multiplayer Online (2 pemain)
 
@@ -54,7 +55,7 @@ Pengujian memeriksa 100 koordinat, semua 600 kombinasi posisi/dadu, 8 tangga,
 
 ### Arsitektur & deployment
 
-Mode lokal tetap dapat dimainkan dengan membuka `index.html`. Online membutuhkan Node.js Vercel Function (`api/room.js`) dan Vercel Blob **private** yang terhubung ke project (environment variable `BLOB_READ_WRITE_TOKEN`). Never expose this token in frontend or commit it. Server membuat dadu, memvalidasi token, giliran, dan revisi, menyimpan state dengan ETag compare-and-swap. Sinkronisasi via polling (sekitar 2,5–10 detik sesuai giliran), dijeda ketika tab tersembunyi atau 5 menit tidak aktif; gunakan Sinkronkan untuk melanjutkan. Tidak ada login, hanya kode undangan dan token sesi per pemain. Riwayat online menyimpan 250 lemparan terakhir. Kuota Vercel Blob/Functions berlaku; cocok untuk permainan kasual, bukan server skala besar.
+Mode lokal tetap dapat dimainkan dengan membuka `index.html`. Online membutuhkan Node.js Vercel Function (`api/room.js`) dan Vercel Blob **private** yang terhubung ke project (environment variable `BLOB_READ_WRITE_TOKEN`). Never expose this token in frontend or commit it. Server membuat dadu, memvalidasi token, giliran, dan revisi, menyimpan state dengan ETag compare-and-swap. Sinkronisasi via polling (sekitar 2,5–10 detik sesuai giliran), dijeda ketika tab tersembunyi atau 5 menit tidak aktif; gunakan Sinkronkan untuk melanjutkan. Tidak ada login, hanya kode undangan dan token sesi per pemain. Riwayat online menyimpan 250 lemparan terakhir. Room versi lama 10 × 10 tidak kompatibel; buat room baru setelah update. Kuota Vercel Blob/Functions berlaku; cocok untuk permainan kasual, bukan server skala besar.
 
 - `npm install`
 - `npm test` — uji aturan lokal dan logika room.

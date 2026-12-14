@@ -2,6 +2,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const {createRoomService,ROOM_LIFETIME}=require('../lib/rooms.cjs');
+const {BOARD_VERSION,FINISH,LADDERS,SNAKES}=require('../js/game.js');
 const {createBlobStore}=require('../lib/blob-store.cjs');
 function fixture(rolls=[3,1,6,2]){
   const map=new Map();let time=10000;
@@ -10,7 +11,8 @@ function fixture(rolls=[3,1,6,2]){
     async read(code){const item=map.get(code);return item?structuredClone(item):null;},
     async cas(code,etag,room){if(map.get(code)?.etag!==etag)return false;map.set(code,{room:structuredClone(room),etag:etag+1});return true;}
   };
-  const {dispatch}=createRoomService(storage,{dice:()=>rolls.shift()??1,now:()=>time,codeGenerator:()=>'ABCD2345'});
+  const service=createRoomService(storage,{dice:()=>rolls.shift()??1,now:()=>time,codeGenerator:()=>'ABCD2345'});
+  const dispatch=body=>service.dispatch({boardVersion:BOARD_VERSION,...body});
   const call=(action,result,revision=result.room.revision)=>dispatch({action,code:result.room.code,token:result.token,revision});
   return {dispatch,call,map,advance:ms=>time+=ms,async setup(){const host=await dispatch({action:'create',name:'Host'});const guest=await dispatch({action:'join',code:host.room.code,name:'Guest'});return {host,guest};}};
 }
@@ -30,7 +32,7 @@ test('server-only dice, correct turn, stale replay, ladder and shared state',asy
   await assert.rejects(f.call('roll',guest),{status:403});
   const rev=guest.room.revision;
   const result=await f.dispatch({action:'roll',code:host.room.code,token:host.token,revision:rev,dice:6});
-  assert.equal(result.room.match.history[0].dice,3);assert.equal(result.room.match.players[0].position,24);
+  assert.equal(result.room.match.history[0].dice,3);assert.equal(result.room.match.players[0].position,LADDERS[3]);
   assert.equal(result.room.match.turn,1);
   await assert.rejects(f.call('roll',host,rev),{status:409});
   const other=await f.call('state',guest);assert.deepEqual(other.room.match,result.room.match);
@@ -47,11 +49,12 @@ test('atomic concurrent join and roll permit only one mutation',async()=>{
 });
 test('snake, overshoot, exact winner and host-only rematch',async()=>{
   const f=fixture([1,1,3,1,2]),{host,guest}=await f.setup(),item=f.map.get(host.room.code);
-  item.room.match.players[0].position=16;
-  let r=await f.call('roll',host,1);assert.equal(r.room.match.players[0].position,5);
+  const snake=Number(Object.keys(SNAKES)[0]);
+  item.room.match.players[0].position=snake-1;
+  let r=await f.call('roll',host,1);assert.equal(r.room.match.players[0].position,SNAKES[snake]);
   r=await f.call('roll',guest,r.room.revision);
-  f.map.get(host.room.code).room.match.players[0].position=98;
-  r=await f.call('roll',host,r.room.revision);assert.equal(r.room.match.players[0].position,98);assert.equal(r.room.match.history.at(-1).kind,'overshoot');
+  f.map.get(host.room.code).room.match.players[0].position=FINISH-2;
+  r=await f.call('roll',host,r.room.revision);assert.equal(r.room.match.players[0].position,FINISH-2);assert.equal(r.room.match.history.at(-1).kind,'overshoot');
   r=await f.call('roll',guest,r.room.revision);
   r=await f.call('roll',host,r.room.revision);assert.equal(r.room.status,'finished');assert.equal(r.room.match.winner,0);
   await assert.rejects(f.call('roll',guest,r.room.revision),{status:409});
@@ -75,4 +78,11 @@ test('blob adapter uses private consistent reads and conditional writes',async()
   assert.equal(await adapter.create('ABCD2345',{}),true);assert.equal(options.allowOverwrite,false);assert.equal(options.ttlDays,1);
   assert.equal(await adapter.cas('ABCD2345','etag',{}),true);assert.equal(options.ifMatch,'etag');assert.equal(options.allowOverwrite,true);
   assert.equal(await adapter.cas('ABCD2345','old',{}),false);
+});
+
+test('reject legacy clients and old board rooms',async()=>{
+  const f=fixture(),host=await f.dispatch({action:'create'});
+  await assert.rejects(f.dispatch({action:'create',boardVersion:undefined}),{status:409});
+  delete f.map.get(host.room.code).room.match.boardVersion;
+  await assert.rejects(f.call('state',host),{status:404});
 });
