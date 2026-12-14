@@ -1,0 +1,354 @@
+'use strict';
+
+/**
+ * Pure game rules. The same functions are used by the browser and Node tests.
+ * Links intentionally have unique endpoints, so one roll can trigger one link.
+ */
+const SnakesLadders = (() => {
+  const LADDERS = Object.freeze({3:24, 8:31, 15:46, 28:52, 41:63, 57:77, 69:92, 74:95});
+  const SNAKES = Object.freeze({17:5, 33:12, 48:26, 61:39, 71:50, 86:65, 98:79});
+  const MODES = Object.freeze({
+    pvp: [{name:'Pemain 1',ai:false},{name:'Pemain 2',ai:false}],
+    pvc: [{name:'Pemain 1',ai:false},{name:'Komputer',ai:true}],
+    cvc: [{name:'Komputer 1',ai:true},{name:'Komputer 2',ai:true}]
+  });
+  function createMatch(mode='pvp') {
+    if (!Object.hasOwn(MODES, mode)) throw new RangeError('Mode tidak valid');
+    return {mode, players:MODES[mode].map(p=>({...p,position:0})), turn:0, winner:null, history:[], rolls:0};
+  }
+  function gridPosition(number) {
+    if (!Number.isInteger(number)||number<1||number>100) throw new RangeError('Kotak tidak valid');
+    const row=Math.floor((number-1)/10), offset=(number-1)%10;
+    return {row:9-row,col:row%2===0?offset:9-offset};
+  }
+  function rollDice(random=Math.random) {
+    return Math.min(6, Math.max(1, Math.floor(random()*6)+1));
+  }
+  function planMove(position,dice) {
+    if (!Number.isInteger(dice)||dice<1||dice>6||!Number.isInteger(position)||position<0||position>99) throw new RangeError('Langkah tidak valid');
+    const landing=position+dice;
+    if(landing>100) return {from:position,dice,path:[],landing:position,to:position,kind:'overshoot'};
+    const path=Array.from({length:dice},(_,i)=>position+i+1);
+    const ladder=LADDERS[landing], snake=SNAKES[landing];
+    return {from:position,dice,path,landing,to:ladder??snake??landing,kind:ladder?'ladder':snake?'snake':landing===100?'win':'normal'};
+  }
+  function applyRoll(match,dice) {
+    if(match.winner!==null) throw new Error('Permainan telah berakhir');
+    const player=match.turn;
+    const movement=planMove(match.players[player].position,dice);
+    match.players[player].position=movement.to;
+    match.rolls++;
+    const entry={...movement,player,number:match.rolls};
+    match.history.push(entry);
+    if(movement.to===100) match.winner=player;
+    else match.turn=1-player;
+    return entry;
+  }
+  return {LADDERS,SNAKES,MODES,createMatch,gridPosition,rollDice,planMove,applyRoll};
+})();
+if(typeof module!=='undefined' && module.exports) module.exports=SnakesLadders;
+
+if(typeof document!=='undefined') {
+  (() => {
+    const {LADDERS,SNAKES,createMatch,gridPosition,rollDice,planMove,applyRoll}=SnakesLadders;
+    const $=id=>document.getElementById(id);
+    const SPEEDS={slow:{step:400,roll:1100,link:1200,ai:1100},normal:{step:225,roll:750,link:800,ai:700},fast:{step:90,roll:360,link:400,ai:220}};
+    let preferences={sound:true,speed:'normal'};
+    try {
+      const saved=JSON.parse(localStorage.getItem('ular-tangga-settings-v1')||'{}');
+      if(typeof saved.sound==='boolean')preferences.sound=saved.sound;
+      if(Object.hasOwn(SPEEDS,saved.speed))preferences.speed=saved.speed;
+    } catch { /* localStorage can be unavailable for local files / privacy mode. */ }
+    let match=createMatch(), busy=false, paused=false, generation=0, aiTimer=null;
+    let displayPositions=[0,0], activeMessage='Pemain 1 mendapat giliran pertama. Lempar dadu untuk mulai!';
+    let audio=null;
+    const snakeArt=new Map();
+    const modalIds=['settings-dialog','help-dialog','new-dialog','win-dialog'];
+    const openModal=()=>modalIds.some(id=>$(id).open);
+    const blocked=()=>paused||openModal();
+    const timings=()=>SPEEDS[preferences.speed];
+    const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+    // Cancellation prevents old animations and asynchronous AI from changing a new match.
+    async function waitActive(ms,version) {
+      let remaining=ms;
+      while(remaining>0||blocked()){
+        if(version!==generation)return false;
+        const interval= Math.min(remaining||35,35);
+        await delay(interval);
+        if(!blocked())remaining-=interval;
+      }
+      return version===generation;
+    }
+    function saveSettings(){
+      try {localStorage.setItem('ular-tangga-settings-v1',JSON.stringify(preferences));} catch {}
+    }
+    function sound(name){
+      if(!preferences.sound)return;
+      try{
+        const effect=new Audio('assets/sounds/'+name+'.wav');
+        if(audio){audio.pause();}
+        audio=effect; effect.volume=.6;
+        effect.play().catch(()=>{});
+      }catch{}
+    }
+    function haltSound(){if(audio){audio.pause();audio=null;}}
+    function center(number) {
+      const {row,col}=gridPosition(number);
+      return {x:col*100+50,y:row*100+53};
+    }
+    function boardCells(){
+      const frag=document.createDocumentFragment();
+      const byCoordinate=Array(100);
+      for(let n=1;n<=100;n++){
+        const {row,col}=gridPosition(n);
+        byCoordinate[row*10+col]=n;
+      }
+      byCoordinate.forEach((n,index)=>{
+        const cell=document.createElement('div');
+        cell.className='cell tone-'+((Math.floor(index/10)*3+(index%10)*2)%5);
+        if(n===100)cell.classList.add('finish');
+        if(n===1)cell.classList.add('first');
+        cell.dataset.number=n;
+        const num=document.createElement('span');num.className='cell-num';num.textContent=n;cell.append(num);
+        if(n===100){const star=document.createElement('span');star.className='finish-star';star.textContent='★';star.setAttribute('aria-hidden','true');cell.append(star);}
+        let label='Kotak '+n;
+        if(LADDERS[n])label+=': tangga ke '+LADDERS[n];
+        if(SNAKES[n])label+=': ular ke '+SNAKES[n];
+        cell.title=label;cell.setAttribute('aria-label',label);
+        frag.append(cell);
+      });
+      $('cells').append(frag);
+    }
+    function line(ctx,x1,y1,x2,y2,width,color){
+      ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.lineWidth=width;ctx.strokeStyle=color;ctx.lineCap='round';ctx.stroke();
+    }
+    // Draw original board illustrations relative to actual grid coordinates.
+    function drawLadder(ctx,from,to){
+      const a=center(from), b=center(to), dx=b.x-a.x,dy=b.y-a.y,length=Math.hypot(dx,dy);
+      const nx=-dy/length,ny=dx/length,half=15, rungs=Math.max(3,Math.floor(length/35));
+      ctx.save();
+      for(let side of [-1,1]){
+        const x=nx*half*side,y=ny*half*side;
+        line(ctx,a.x+x,a.y+y,b.x+x,b.y+y,11,'#86552b');
+        line(ctx,a.x+x,a.y+y,b.x+x,b.y+y,6,'#e5ae5d');
+      }
+      for(let k=0;k<=rungs;k++){
+        const t=k/rungs, x=a.x+dx*t, y=a.y+dy*t;
+        line(ctx,x-nx*half,y-ny*half,x+nx*half,y+ny*half,8,'#86552b');
+        line(ctx,x-nx*half,y-ny*half,x+nx*half,y+ny*half,4,'#f6ce88');
+      }
+      ctx.restore();
+    }
+    function snakePoints(from,to,index){
+      const a=center(from),b=center(to),dx=b.x-a.x,dy=b.y-a.y;
+      const length=Math.hypot(dx,dy),nx=-dy/length,ny=dx/length;
+      const amplitude=Math.min(45,length*.15,Math.min(a.x,b.x,1000-a.x,1000-b.x)-21),waves=length>340?2.8:2;
+      return Array.from({length:101},(_,i)=>{
+        const t=i/100;
+        const w=Math.sin(t*Math.PI*waves*2)*(Math.sin(Math.PI*t)**.6)*amplitude*(index%2===0?1:-1);
+        return {x:a.x+dx*t+nx*w,y:a.y+dy*t+ny*w};
+      });
+    }
+    function drawSnake(ctx,from,to,index){
+      const colors=[['#a44b5b','#d86e7b','#f5a9a8'],['#377e68','#61b28e','#b6df9e'],['#a26930','#d9984a','#f9d68e'],['#427b8b','#6eb5c5','#c3e8df'],['#9a527e','#c47db0','#efd0e3'],['#a45544','#dd805f','#f6bf91'],['#487b45','#82aa58','#d6e8a0']];
+      const [edge,fill,highlight]=colors[index%colors.length];
+      const pts=snakePoints(from,to,index);snakeArt.set(from,pts);
+      const normals=pts.map((p,i)=>{
+        const prev=pts[Math.max(0,i-1)],next=pts[Math.min(100,i+1)],dx=next.x-prev.x,dy=next.y-prev.y,length=Math.hypot(dx,dy)||1;
+        return {x:-dy/length,y:dx/length};
+      });
+      const width=i=>16*(1-i/100)**.72+1.5;
+      ctx.save();
+      ctx.beginPath();
+      pts.forEach((p,i)=>{let w=width(i);const x=p.x+normals[i].x*w,y=p.y+normals[i].y*w;i?ctx.lineTo(x,y):ctx.moveTo(x,y);});
+      for(let i=100;i>=0;i--){const p=pts[i],w=width(i);ctx.lineTo(p.x-normals[i].x*w,p.y-normals[i].y*w);}
+      ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=edge;ctx.stroke();
+      // Subtle decorative scales follow the curved body, avoiding the head and tail.
+      for(let i=11;i<92;i+=7){
+        const p=pts[i],n=normals[i],r=width(i)*.56;
+        line(ctx,p.x-n.x*r,p.y-n.y*r,p.x+n.x*r,p.y+n.y*r,Math.max(2,r*.38),highlight);
+      }
+      const head=pts[0],next=pts[4],angle=Math.atan2(next.y-head.y,next.x-head.x)+Math.PI;
+      ctx.translate(head.x,head.y);ctx.rotate(angle);
+      line(ctx,19,0,29,0,2.5,'#a54355');line(ctx,29,0,34,-4,2.3,'#a54355');line(ctx,29,0,34,4,2.3,'#a54355');
+      ctx.beginPath();ctx.ellipse(2,0,20,18,0,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=edge;ctx.lineWidth=3;ctx.stroke();
+      for(const side of [-1,1]){
+        ctx.beginPath();ctx.arc(7,side*8,5.4,0,Math.PI*2);ctx.fillStyle='#fff9e4';ctx.fill();
+        ctx.beginPath();ctx.arc(9,side*8,2.4,0,Math.PI*2);ctx.fillStyle='#19382d';ctx.fill();
+      }
+      ctx.restore();
+    }
+    function drawBoard(){
+      const canvas=$('board-art'),ctx=canvas.getContext('2d');
+      if(!ctx)return;
+      ctx.clearRect(0,0,1000,1000);
+      Object.entries(LADDERS).forEach(([from,to])=>drawLadder(ctx,+from,to));
+      Object.entries(SNAKES).forEach(([from,to],index)=>drawSnake(ctx,+from,to,index));
+    }
+    function moveToken(index,number,animate=true){
+      displayPositions[index]=number;
+      const token=$('token-'+index);
+      $('start-'+index).hidden=number!==0;
+      $('start-empty').hidden=displayPositions.some(p=>p===0);
+      if(number===0){token.hidden=true;return;}
+      const p=center(number);
+      token.style.transition=animate?'left '+Math.min(timings().step*.85,190)+'ms ease-out, top '+Math.min(timings().step*.85,190)+'ms ease-out':'none';
+      token.style.left=(p.x+(index===0?-17:17))/10+'%';
+      token.style.top=(p.y+15)/10+'%';
+      token.hidden=false; 
+      $('pos-'+index).textContent=number;$('progress-'+index).style.width=number+'%';
+    }
+    function renderDice(value){
+      $('dice').dataset.value=value;
+      $('dice').setAttribute('aria-label','Dadu: '+value);
+    }
+    function render(){
+      match.players.forEach((p,i)=>{
+        $('name-'+i).textContent=p.name;
+        $('type-'+i).textContent=p.ai?'Komputer · otomatis':'Manusia';
+        const isActive=match.winner===null&&match.turn===i;
+        $('turn-'+i).hidden=!isActive;
+        $('player-'+i).classList.toggle('active',isActive);
+        $('token-'+i).classList.toggle('active',isActive);
+        $('pos-'+i).textContent=displayPositions[i];$('progress-'+i).style.width=displayPositions[i]+'%';
+      });
+      $('round-number').textContent='Ronde '+(Math.floor(match.rolls/2)+1);
+      $('mode-select').value=match.mode;
+      const winner=match.winner!==null;
+      const player=match.players[match.turn];
+      $('current-player').textContent=winner?match.players[match.winner].name+' menang!':player.name;
+      $('roll-button').disabled=winner||busy||blocked()||player.ai;
+      $('roll-label').textContent=winner?'Permainan selesai':paused?'Dijeda':busy?'Sedang bergerak…':player.ai?'Komputer bermain…':'Roll Dice';
+      $('pause-button').disabled=winner;
+      $('pause-label').textContent=paused?'Resume':'Pause';
+      $('pause-icon').textContent=paused?'▶':'Ⅱ';
+      $('game-tag').textContent=winner?'Selesai':paused?'Dijeda':busy?'Berjalan':match.rolls?'Sedang bermain':'Siap bermain';
+      $('game-tag').className='live-tag'+(winner?' won':paused?' paused':'');
+      $('board-message').textContent=paused&&!winner?'Permainan dijeda. Tekan Resume untuk melanjutkan.':activeMessage;
+      $('dice').style.animationPlayState=blocked()?'paused':'running';
+    }
+    function addHistory(entry){
+      const item=document.createElement('li');
+      const circle=document.createElement('span');circle.className='history-player token-'+(entry.player?'b':'a');circle.textContent=entry.player+1;
+      const detail=document.createElement('div');detail.className='history-detail';
+      const title=document.createElement('strong');title.textContent=match.players[entry.player].name;detail.append(title);
+      const text=document.createElement('span');
+      if(entry.kind==='ladder'){text.textContent=entry.from+' → '+entry.landing+' · Tangga ke '+entry.to;text.className='ladder-text';}
+      else if(entry.kind==='snake'){text.textContent=entry.from+' → '+entry.landing+' · Ular ke '+entry.to;text.className='snake-text';}
+      else if(entry.kind==='overshoot'){text.textContent='Tetap di '+entry.from+' · harus tepat 100';}
+      else{text.textContent=entry.from+' → '+entry.to+(entry.kind==='win'?' · Menang!':'');}
+      detail.append(text);
+      const die=document.createElement('span');die.className='history-die';die.textContent=entry.dice;die.setAttribute('aria-label','Dadu '+entry.dice);
+      item.append(circle,detail,die);$('history-list').prepend(item);$('history-empty').hidden=true;$('history-count').textContent=match.rolls+' lemparan';
+    }
+    function scheduleAI(){
+      clearTimeout(aiTimer);aiTimer=null;
+      if(busy||blocked()||match.winner!==null||!match.players[match.turn].ai)return;
+      const version=generation;
+      aiTimer=setTimeout(()=>{if(version===generation&&!blocked())takeTurn(true);},timings().ai);
+    }
+    async function animateLink(index,move,version){
+      const token=$('token-'+index);
+      token.classList.add('teleport');
+      sound(move.kind==='ladder'?'ladder':'snake');
+      activeMessage=match.players[index].name+(move.kind==='ladder'?' naik tangga':' terkena ular')+' dari '+move.landing+' ke '+move.to+'!';
+      $('board-message').textContent=activeMessage;
+      const from=center(move.landing),to=center(move.to),pts=snakeArt.get(move.landing),steps=16;
+      token.style.transition='none';
+      for(let i=1;i<=steps;i++){
+        if(!await waitActive(timings().link/steps,version))return false;
+        const t=i/steps;
+        const p=move.kind==='snake'&&pts?pts[Math.round(t*100)]:{x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t};
+        token.style.left=(p.x+(index===0?-17:17))/10+'%';token.style.top=(p.y+15)/10+'%';
+      }
+      moveToken(index,move.to,false);token.classList.remove('teleport');
+      return true;
+    }
+    // One roll is exclusively responsible for the entire movement, including a ladder or snake.
+    async function takeTurn(isAI=false) {
+      if(busy||blocked()||match.winner!==null||match.players[match.turn].ai!==isAI)return;
+      const version=generation,index=match.turn,player=match.players[index];
+      busy=true;clearTimeout(aiTimer);aiTimer=null;
+      activeMessage=player.name+' sedang melempar dadu…';render();
+      $('dice-result').textContent='Mengocok…';$('dice').classList.add('rolling');sound('roll');
+      const result=rollDice();
+      const count=9;
+      for(let i=0;i<count;i++){
+        renderDice(rollDice());
+        if(!await waitActive(timings().roll/count,version))return;
+      }
+      $('dice').classList.remove('rolling');
+      renderDice(result);$('dice-result').textContent='Hasil dadu: '+result;
+      const move=planMove(player.position,result);
+      if(move.kind==='overshoot'){
+        activeMessage=player.name+' perlu angka tepat untuk mencapai 100. Bidak tetap di '+move.from+'.';
+        $('board-message').textContent=activeMessage;
+        if(!await waitActive(timings().step*2,version))return;
+      }else{
+        activeMessage=player.name+' maju '+result+' langkah…';$('board-message').textContent=activeMessage;
+        for(const step of move.path){
+          if(!await waitActive(timings().step,version))return;
+          moveToken(index,step);
+        }
+        if(!await waitActive(timings().step,version))return;
+        if(move.kind==='snake'||move.kind==='ladder'){
+          if(!await animateLink(index,move,version))return;
+        }
+      }
+      if(version!==generation)return;
+      const entry=applyRoll(match,result);displayPositions[index]=entry.to;addHistory(entry);busy=false;
+      if(match.winner!==null){
+        activeMessage=player.name+' menang! Berhasil mencapai kotak 100.';
+        render();showWin();return;
+      }
+      const event=entry.kind==='snake'||entry.kind==='ladder'?player.name+(entry.kind==='ladder'?' naik tangga':' turun karena ular')+' '+entry.landing+' → '+entry.to+'. ':entry.kind==='overshoot'?player.name+' tetap di '+entry.from+'. ':player.name+' tiba di kotak '+entry.to+'. ';
+      activeMessage=event+' Giliran '+match.players[match.turn].name+'.';
+      render();scheduleAI();
+    }
+    function clearConfetti(){$('confetti').replaceChildren();}
+    function showWin(){
+      sound('win');$('winner-name').textContent=match.players[match.winner].name+' menang!';
+      $('win-description').textContent='Mencapai kotak 100 setelah '+match.rolls+' lemparan dalam permainan.';
+      clearConfetti();const colors=['#f6bf4e','#4dab83','#68a9f5','#e88268','#b9e079'];
+      for(let i=0;i<65;i++){
+        const c=document.createElement('i');c.style.left=Math.random()*100+'%';c.style.background=colors[i%colors.length];c.style.setProperty('--duration',2+Math.random()*2+'s');c.style.setProperty('--delay',Math.random()*.5+'s');c.style.setProperty('--drift',(Math.random()-.5)*200+'px');$('confetti').append(c);
+      }
+      const version=generation;setTimeout(()=>{if(version===generation)clearConfetti();},5000);
+      if(!$('win-dialog').open)$('win-dialog').showModal();
+    }
+    function restart(mode){
+      generation++;clearTimeout(aiTimer);aiTimer=null;haltSound();clearConfetti();
+      match=createMatch(mode);displayPositions=[0,0];busy=false;paused=false;
+      $('dice').classList.remove('rolling');renderDice(1);$('dice').setAttribute('aria-label','Dadu belum dilempar');$('dice-result').textContent='Lempar untuk mulai';
+      $('history-list').replaceChildren();$('history-empty').hidden=false;$('history-count').textContent='0 lemparan';
+      for(let i=0;i<2;i++){$('token-'+i).classList.remove('teleport');moveToken(i,0,false);}
+      activeMessage=match.players[0].name+' mendapat giliran pertama. '+(match.players[0].ai?'Komputer akan melempar otomatis.':'Lempar dadu untuk mulai!');
+      render();scheduleAI();
+    }
+    function showDialog(id){
+      clearTimeout(aiTimer);aiTimer=null;$(id).showModal();render();
+    }
+    function openNew(mode=match.mode){
+      $('new-mode').value=mode;
+      $('new-description').textContent=match.rolls||busy?'Mulai permainan baru? Progres permainan saat ini akan dihapus.':'Pilih lawan bermain dan mulai pertandingan baru.';
+      showDialog('new-dialog');
+    }
+    function bind(){
+      $('roll-button').addEventListener('click',()=>takeTurn(false));
+      $('pause-button').addEventListener('click',()=>{paused=!paused;clearTimeout(aiTimer);aiTimer=null;if(paused)haltSound();render();scheduleAI();});
+      $('new-button').addEventListener('click',()=>openNew());
+      $('mode-select').addEventListener('change',event=>{const mode=event.target.value;event.target.value=match.mode;if(mode!==match.mode)openNew(mode);});
+      $('confirm-new').addEventListener('click',()=>{const mode=$('new-mode').value;$('new-dialog').close();restart(mode);});
+      $('win-new').addEventListener('click',()=>{$('win-dialog').close();openNew();});
+      $('settings-button').addEventListener('click',()=>showDialog('settings-dialog'));
+      $('help-button').addEventListener('click',()=>showDialog('help-dialog'));
+      $('sound-setting').checked=preferences.sound;
+      $('speed-setting').value=preferences.speed;
+      $('sound-setting').addEventListener('change',event=>{preferences.sound=event.target.checked;if(!preferences.sound)haltSound();saveSettings();});
+      $('speed-setting').addEventListener('change',event=>{if(Object.hasOwn(SPEEDS,event.target.value)){preferences.speed=event.target.value;saveSettings();}});
+      document.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',()=>$(button.dataset.close).close()));
+      modalIds.forEach(id=>$(id).addEventListener('close',()=>{render();scheduleAI();}));
+    }
+    boardCells();drawBoard();bind();render();
+  })();
+}

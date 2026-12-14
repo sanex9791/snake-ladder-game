@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#183b34">
+  <meta name="description" content="Mainkan Ular Tangga 100 kotak dengan teman atau komputer.">
+  <title>Ular Tangga — Arena Permainan</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/game.js" defer></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="./" aria-label="Ular Tangga, halaman utama">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span>Ular<span class="brand-accent">Tangga</span><small>BOARD GAME</small></span>
+    </a>
+    <nav class="header-actions" aria-label="Menu permainan">
+      <button class="icon-button" id="settings-button" type="button" aria-label="Pengaturan"><span aria-hidden="true">⚙</span><span>Pengaturan</span></button>
+      <button class="icon-button" id="help-button" type="button" aria-label="Cara bermain"><span class="help-icon" aria-hidden="true">?</span><span>Cara bermain</span></button>
+    </nav>
+  </div>
+</header>
+
+<main class="shell">
+  <section class="game-heading">
+    <div><h1>Ayo main Ular Tangga!</h1><p>Naik tangga, hindari ular, dan raih kotak 100.</p></div>
+    <div class="mode-field"><label for="mode-select">Mode permainan</label>
+      <select id="mode-select"><option value="pvp">Player vs Player</option><option value="pvc">Player vs Computer</option><option value="cvc">Computer vs Computer</option></select>
+    </div>
+  </section>
+  <div class="game-layout">
+    <section class="board-card" aria-label="Area papan permainan">
+      <div class="board-info">
+        <div class="board-title"><span class="board-dot"></span><strong>Papan permainan</strong><span class="board-dim">10 × 10</span></div>
+        <span id="game-tag" class="live-tag">Siap bermain</span>
+      </div>
+      <div class="board-frame">
+        <div class="board" id="board" aria-label="Papan Ular Tangga, 100 kotak">
+          <div class="cells" id="cells"></div>
+          <canvas id="board-art" width="1000" height="1000" aria-hidden="true"></canvas>
+          <div id="tokens" class="token-layer" aria-hidden="true"><div class="token token-a" id="token-0" hidden><span>1</span></div><div class="token token-b" id="token-1" hidden><span>2</span></div></div>
+        </div>
+      </div>
+      <div class="board-footer">
+        <div class="start-dock"><span class="start-label">MULAI</span><span id="start-0" class="mini-token token-a">1</span><span id="start-1" class="mini-token token-b">2</span><span id="start-empty" hidden>Semua di papan</span></div>
+        <div class="legend"><span><i class="ladder-key"></i> Tangga</span><span><i class="snake-key"></i> Ular</span><span><i class="finish-key">★</i> Finish</span></div>
+      </div>
+      <div class="board-message" id="board-message" role="status" aria-live="polite">Pemain 1 mendapat giliran pertama. Lempar dadu untuk mulai!</div>
+    </section>
+    <aside class="sidebar" aria-label="Panel permainan">
+      <section class="panel players-panel">
+        <div class="panel-heading"><h2>Pemain</h2><span id="round-number">Ronde 1</span></div>
+        <div class="player-card" id="player-0">
+          <div class="player-avatar token-a">1</div><div class="player-info"><div class="player-line"><strong id="name-0">Pemain 1</strong><span class="turn-pill" id="turn-0">Giliran</span></div><div class="player-sub" id="type-0">Manusia</div><div class="progress-track"><div class="progress-fill a" id="progress-0"></div></div></div>
+          <div class="player-position"><strong id="pos-0">0</strong><small>/ 100</small></div>
+        </div>
+        <div class="player-card" id="player-1">
+          <div class="player-avatar token-b">2</div><div class="player-info"><div class="player-line"><strong id="name-1">Pemain 2</strong><span class="turn-pill" id="turn-1" hidden>Giliran</span></div><div class="player-sub" id="type-1">Manusia</div><div class="progress-track"><div class="progress-fill b" id="progress-1"></div></div></div>
+          <div class="player-position"><strong id="pos-1">0</strong><small>/ 100</small></div>
+        </div>
+      </section>
+      <section class="panel dice-panel">
+        <div class="dice-heading"><span class="turn-label">GILIRAN SEKARANG</span><h2 id="current-player">Pemain 1</h2></div>
+        <div class="dice-stage"><div id="dice" class="dice" data-value="1" aria-label="Dadu belum dilempar"><span class="pip p1"></span><span class="pip p2"></span><span class="pip p3"></span><span class="pip p4"></span><span class="pip p5"></span><span class="pip p6"></span><span class="pip p7"></span><span class="pip p8"></span><span class="pip p9"></span></div><span id="dice-result" class="dice-caption">Lempar untuk mulai</span></div>
+        <button id="roll-button" class="roll-button" type="button"><span class="roll-icon" aria-hidden="true">⚄</span><span id="roll-label">Roll Dice</span></button>
+        <div class="secondary-actions"><button id="new-button" type="button" class="secondary-button"><span aria-hidden="true">↻</span> New Game</button><button id="pause-button" type="button" class="secondary-button"><span id="pause-icon" aria-hidden="true">Ⅱ</span><span id="pause-label">Pause</span></button></div>
+      </section>
+      <section class="panel history-panel">
+        <div class="panel-heading"><h2>Riwayat langkah</h2><span id="history-count">0 lemparan</span></div>
+        <div id="history-empty" class="history-empty"><span class="empty-icon" aria-hidden="true">☷</span><p>Belum ada lemparan dadu.</p><small>Langkah pemain akan tampil di sini.</small></div>
+        <ol id="history-list" class="history-list" aria-label="Riwayat langkah terbaru"></ol>
+      </section>
+    </aside>
+  </div>
+  <footer class="footer"><span>Ular Tangga</span><span>Permainan lokal · 2 pemain · 100 kotak</span></footer>
+</main>
+
+<dialog id="settings-dialog" class="modal" aria-label="Pengaturan">
+  <div class="modal-header"><h2>Pengaturan</h2><button class="close-button" type="button" data-close="settings-dialog" aria-label="Tutup pengaturan">×</button></div>
+  <div class="setting-row"><div><strong>Efek suara</strong><p>Suara dadu, ular, tangga, dan kemenangan.</p></div><label class="switch"><input id="sound-setting" type="checkbox" aria-label="Aktifkan efek suara"><span></span></label></div>
+  <div class="setting-row speed-row"><div><strong>Kecepatan animasi</strong><p>Atur tempo pergerakan bidak dan AI.</p></div><select id="speed-setting" aria-label="Kecepatan animasi"><option value="slow">Lambat</option><option value="normal">Normal</option><option value="fast">Cepat</option></select></div>
+  <button class="primary-modal" data-close="settings-dialog" type="button">Selesai</button>
+</dialog>
+<dialog id="help-dialog" class="modal" aria-label="Cara bermain">
+  <div class="modal-header"><h2>Cara bermain</h2><button class="close-button" type="button" data-close="help-dialog" aria-label="Tutup bantuan">×</button></div>
+  <ul class="rules"><li>Kedua pemain mulai dari posisi 0, sebelum kotak 1.</li><li>Lempar dadu dan maju sesuai angka yang keluar, mengikuti jalur zigzag.</li><li>Mendarat di kaki tangga berarti naik ke ujung atasnya.</li><li>Mendarat di kepala ular berarti turun ke ekornya.</li><li>Harus tepat mencapai kotak 100. Jika hasil dadu terlalu besar, bidak tetap di posisi semula.</li><li>Setiap lemparan mengakhiri giliran, termasuk saat mendapat angka 6.</li></ul>
+  <p class="modal-note">Dalam mode Computer, komputer melempar dadu secara otomatis. Gunakan Pause untuk menjeda simulasi.</p>
+  <button class="primary-modal" data-close="help-dialog" type="button">Mengerti</button>
+</dialog>
+<dialog id="new-dialog" class="modal" aria-label="Konfirmasi permainan baru">
+  <div class="modal-header"><h2>Permainan baru</h2><button class="close-button" type="button" data-close="new-dialog" aria-label="Tutup">×</button></div>
+  <p id="new-description">Mulai permainan baru? Progres permainan saat ini akan dihapus.</p>
+  <label for="new-mode" class="modal-label">Mode permainan</label>
+  <select id="new-mode"><option value="pvp">Player vs Player</option><option value="pvc">Player vs Computer</option><option value="cvc">Computer vs Computer</option></select>
+  <div class="modal-buttons"><button type="button" class="secondary-button" data-close="new-dialog">Batal</button><button type="button" class="primary-modal" id="confirm-new">Mulai permainan</button></div>
+</dialog>
+<dialog id="win-dialog" class="modal win-modal" aria-labelledby="winner-name">
+  <div class="trophy" aria-hidden="true">🏆</div><h2 id="winner-name">Pemain 1 menang!</h2><p id="win-description">Berhasil mencapai kotak 100.</p>
+  <button class="primary-modal" type="button" id="win-new">Main lagi</button><button class="secondary-button" data-close="win-dialog" type="button">Lihat papan</button>
+</dialog>
+<div id="confetti" aria-hidden="true"></div>
+</body>
+</html>
