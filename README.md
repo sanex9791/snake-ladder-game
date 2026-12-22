@@ -43,3 +43,6 @@ Vercel: build `npm run build`, output `public`, Node 22; pertahankan konfigurasi
 
 ## Simulasi terkaman
 Buka `snake-demo.html` (atau tombol **Demo terkaman** pada halaman utama) untuk melihat animasi yang sama dengan pertandingan: kepala mundur lalu menerkam, bidak masuk di mulut, dikunyah dan hilang, tonjolan lewat di dalam badan yang berkelok, bidak keluar dengan PLUP di tujuan. Tidak mengubah giliran, statistik, hasil dadu, atau room. Mode lokal menghormati Pause, Lewati, pengaturan kurangi animasi dan Checkpoint; mode Online memakai animasi yang sama dengan durasi mengikuti pengaturan kecepatan. Aset tubuh dan rute visual dipakai bersama melalui `js/serpent.js`.
+
+### v3.2.1 — lapisan papan
+Sorotan tujuan dadu serta fokus keyboard tetap di bawah SVG, sehingga ujung ular dan tangga tidak terpotong selama animasi. Nomor dan bidak tetap tampil di atas ilustrasi. Tes visual khusus: `npm run test:layering` (Playwright dan Chromium diperlukan).

@@ -19,3 +19,13 @@ test('local and online art use the normal/bite sprite pair, cached for offline l
  assert.match(online,/\['head','bite'\]/);assert.match(sw,/\['head','bite'\]/);
  assert.doesNotMatch(ui,/-jaw\.png/);
 });
+test('destination cell highlight and keyboard focus cannot cover connector art',()=>{
+ const css=fs.readFileSync(path.join(root,'css/style.css'),'utf8').replace(/\/\*[^]*?\*\//g,'');
+ const rule=selector=>[...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(m=>m[1].trim()===selector).map(m=>m[2]).join(';');
+ for(const selector of ['.cell.target','.cell.target.alt','.cell:focus-visible']){
+  const body=rule(selector);assert.ok(body,selector);assert.doesNotMatch(body,/z-index\s*:\s*\d|transform\s*:|opacity\s*:|isolation\s*:/,selector+' must not create a stacking context');
+ }
+ assert.match(rule('.cell.target'),/box-shadow:inset/);assert.match(rule('#cells .cell'),/z-index:auto/);
+ assert.match(rule('#board-art'),/z-index:1/);assert.match(rule('.cell .num'),/z-index:3/);assert.match(rule('.pieces'),/z-index:4/);
+ const online=fs.readFileSync(path.join(root,'css/online.css'),'utf8');assert.match(online,/#board-art\{z-index:1\}/);assert.doesNotMatch(online,/\.cell(?:\.target|:focus-visible)\s*\{[^}]*z-index/);
+});

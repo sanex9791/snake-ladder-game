@@ -1,4 +1,4 @@
-const CACHE='ular-tangga-v3.4';
+const CACHE='ular-tangga-v3.5';
 const CORE=['index.html','snake-demo.html','js/snake-demo.js','css/style.css','css/serpent.css','js/config.js','js/rules.js','js/ai.js','js/audio.js','js/ui.js','js/serpent.js','js/game.js','manifest.json','assets/images/icon-192.png','assets/images/icon-512.png',...['cobra','python','krait','viper'].flatMap(x=>['head','bite'].map(y=>'assets/images/'+x+'-'+y+'.png'))];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('ular-tangga-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));

@@ -1,8 +1,8 @@
 {
   "name": "snake-ladder-game",
-  "version": "3.2.0",
+  "version": "3.2.1",
   "private": true,
-  "scripts": {"test": "node --test tests/*.test.cjs", "build": "node scripts/build.cjs", "test:browser": "node tests/browser-smoke.cjs"},
+  "scripts": {"test": "node --test tests/*.test.cjs", "build": "node scripts/build.cjs", "test:browser": "node tests/browser-smoke.cjs", "test:layering": "node tests/browser-layering.cjs"},
   "dependencies": {"@vercel/blob": "2.9.0"},
   "engines": {"node": "22.x"}
 }
