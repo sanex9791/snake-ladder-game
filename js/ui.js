@@ -7,16 +7,16 @@ const center=n=>{const {row,col}=R.grid(Math.max(1,n));return {x:col*100+50,y:ro
 function snakePoints(from,to){const a=center(from),b=center(to),dx=b.x-a.x,dy=b.y-a.y,l=Math.hypot(dx,dy)||1,nx=-dy/l,ny=dx/l;
  return Array.from({length:81},(_,i)=>{const t=i/80,w=Math.sin(t*Math.PI*2*(l>300?2.1:1.4))*Math.sin(Math.PI*t)**.75*Math.min(40,l*.16);return {x:a.x+dx*t+nx*w,y:a.y+dy*t+ny*w};});}
 function artFor(art,board,strategy,id='main'){
- art.replaceChildren();const defs=svg('defs');art.append(defs);
+ art.replaceChildren();const defs=svg('defs'),ladders=svg('g'),bodies=svg('g'),heads=svg('g');art.append(defs,bodies,ladders,heads);
  for(const l of board.links){
   if(l.kind==='portal')continue;
   const a=center(l.from),b=center(l.to),dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;
   if(l.kind==='ladder'){
    const g=svg('g',{class:'ladder-art',opacity:'.95'}),line=(ax,ay,bx,by,w,c)=>g.append(svg('line',{x1:ax,y1:ay,x2:bx,y2:by,stroke:c,'stroke-width':w,'stroke-linecap':'round'}));
    for(const side of [-1,1]){line(a.x+nx*side*14+3,a.y+ny*side*14+4,b.x+nx*side*14+3,b.y+ny*side*14+4,11,'#45301f55');line(a.x+nx*side*14,a.y+ny*side*14,b.x+nx*side*14,b.y+ny*side*14,10,'#805127');line(a.x+nx*side*14,a.y+ny*side*14,b.x+nx*side*14,b.y+ny*side*14,6,'#e5aa62');}
-   const rungs=Math.max(3,Math.floor(len/35));for(let i=0;i<=rungs;i++){const t=i/rungs,x=a.x+dx*t,y=a.y+dy*t;line(x-14*nx,y-14*ny,x+14*nx,y+14*ny,7,'#805127');line(x-14*nx,y-14*ny,x+14*nx,y+14*ny,4,'#ffdc9c');}art.append(g);continue;
+   const rungs=Math.max(3,Math.floor(len/35));for(let i=0;i<=rungs;i++){const t=i/rungs,x=a.x+dx*t,y=a.y+dy*t;line(x-14*nx,y-14*ny,x+14*nx,y+14*ny,7,'#805127');line(x-14*nx,y-14*ny,x+14*nx,y+14*ny,4,'#ffdc9c');}ladders.append(g);continue;
   }
-  const type=l.type||'viper',col=C.TYPES[type][1],pts=snakePoints(l.from,l.to),g=svg('g',{class:'snake-shape',id:id+'-snake-'+l.from}),gradId=id+'-grad-'+l.from;
+  const type=l.type||'viper',col=C.TYPES[type][1],pts=snakePoints(l.from,l.to),g=svg('g',{class:'snake-body'}),gradId=id+'-grad-'+l.from;
   // The taper follows the rule-engine's exact route. Two colored surfaces and
   // staggered scale highlights evoke the glossy, cream-bellied reference.
   const palette={cobra:['#4a2b80','#9f70dc','#d5b4ff'],python:['#97511d','#eba63b','#ffe0a3'],krait:['#202632','#626f8a','#bfc8d4'],viper:['#185b20','#6cc636','#d4f38d']}[type];
@@ -48,7 +48,7 @@ function artFor(art,board,strategy,id='main'){
   const head=svg('g',{class:'snake-head'},[
    svg('image',{href:'assets/images/'+type+'-head.png',x,y,width:size,height:size,class:'snake-mouth-closed'}),
    svg('image',{href:'assets/images/'+type+'-bite.png',x,y,width:size,height:size,class:'snake-mouth-open'})]);
-  g.append(head);art.append(g);
+  bodies.append(g);heads.append(svg('g',{class:'snake-shape',id:id+'-snake-'+l.from},[head]));
  }
 }
 function makeGrid(container,board,strategy,interactive=true){

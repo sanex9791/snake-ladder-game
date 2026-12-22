@@ -210,6 +210,12 @@ if(typeof document!=='undefined') {
           ctx.beginPath();ctx.ellipse(x,y,Math.max(1,r*.24),Math.max(1,r*.18),Math.atan2(n.x,-n.y),0,Math.PI*2);ctx.fillStyle=highlight;ctx.globalAlpha=.4;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=edge;ctx.lineWidth=.7;ctx.stroke();
         }
       }
+      ctx.restore();
+    }
+    function drawSnakeHead(ctx,from,index){
+      const pts=snakeArt.get(from);if(!pts)return;
+      const type=snakeTypes[index%snakeTypes.length],colors=[['#4a2b80','#9f70dc'],['#185b20','#69b938'],['#97511d','#eba63b'],['#202632','#626f8a']];
+      const [edge,fill]=colors[index%colors.length];ctx.save();
       const head=pts[0],size=103,x=Math.max(0,Math.min(ART_W-size,head.x-size/2)),y=Math.max(0,Math.min(ART_H-size,head.y-size*.68));
       const pose=activeSnake?.from===from&&activeSnake.version===generation?'bite':'head';
       const img=snakeSprites.get(type+'-'+pose);
@@ -224,8 +230,9 @@ if(typeof document!=='undefined') {
       const canvas=$('board-art'),ctx=canvas.getContext('2d');
       if(!ctx)return;
       ctx.clearRect(0,0,ART_W,ART_H);
-      Object.entries(LADDERS).forEach(([from,to])=>drawLadder(ctx,+from,to));
       Object.entries(SNAKES).forEach(([from,to],index)=>drawSnake(ctx,+from,to,index));
+      Object.entries(LADDERS).forEach(([from,to])=>drawLadder(ctx,+from,to));
+      Object.keys(SNAKES).forEach((from,index)=>drawSnakeHead(ctx,+from,index));
     }
     function focusPoint(p,force=false){
       if(!autoFollow&&!force)return;
