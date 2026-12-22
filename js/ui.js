@@ -4,8 +4,7 @@ const C=root.SLConfig,R=root.SLRules,$=id=>document.getElementById(id),NS='http:
 const create=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
 const svg=(tag,attrs={},children=[])=>{const e=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);children.forEach(x=>e.append(x));return e;};
 const center=n=>{const {row,col}=R.grid(Math.max(1,n));return {x:col*100+50,y:row*100+54};};
-function snakePoints(from,to){const a=center(from),b=center(to),dx=b.x-a.x,dy=b.y-a.y,l=Math.hypot(dx,dy)||1,nx=-dy/l,ny=dx/l;
- return Array.from({length:81},(_,i)=>{const t=i/80,w=Math.sin(t*Math.PI*2*(l>300?2.1:1.4))*Math.sin(Math.PI*t)**.75*Math.min(40,l*.16);return {x:a.x+dx*t+nx*w,y:a.y+dy*t+ny*w};});}
+function snakePoints(from,to){return SLSerpent.route(center(from),center(to),100,from%2===0?-1:1);}
 function artFor(art,board,strategy,id='main'){
  art.replaceChildren();const defs=svg('defs'),ladders=svg('g'),bodies=svg('g'),heads=svg('g');art.append(defs,bodies,ladders,heads);
  for(const l of board.links){
@@ -16,39 +15,11 @@ function artFor(art,board,strategy,id='main'){
    for(const side of [-1,1]){line(a.x+nx*side*14+3,a.y+ny*side*14+4,b.x+nx*side*14+3,b.y+ny*side*14+4,11,'#45301f55');line(a.x+nx*side*14,a.y+ny*side*14,b.x+nx*side*14,b.y+ny*side*14,10,'#805127');line(a.x+nx*side*14,a.y+ny*side*14,b.x+nx*side*14,b.y+ny*side*14,6,'#e5aa62');}
    const rungs=Math.max(3,Math.floor(len/35));for(let i=0;i<=rungs;i++){const t=i/rungs,x=a.x+dx*t,y=a.y+dy*t;line(x-14*nx,y-14*ny,x+14*nx,y+14*ny,7,'#805127');line(x-14*nx,y-14*ny,x+14*nx,y+14*ny,4,'#ffdc9c');}ladders.append(g);continue;
   }
-  const type=l.type||'viper',col=C.TYPES[type][1],pts=snakePoints(l.from,l.to),g=svg('g',{class:'snake-body'}),gradId=id+'-grad-'+l.from;
-  // The taper follows the rule-engine's exact route. Two colored surfaces and
-  // staggered scale highlights evoke the glossy, cream-bellied reference.
-  const palette={cobra:['#4a2b80','#9f70dc','#d5b4ff'],python:['#97511d','#eba63b','#ffe0a3'],krait:['#202632','#626f8a','#bfc8d4'],viper:['#185b20','#6cc636','#d4f38d']}[type];
-  const gradient=svg('linearGradient',{id:gradId,x1:'0%',y1:'0%',x2:'100%',y2:'100%'},[
-   svg('stop',{offset:'0%','stop-color':palette[0]}),svg('stop',{offset:'25%','stop-color':palette[1]}),svg('stop',{offset:'50%','stop-color':col}),svg('stop',{offset:'75%','stop-color':palette[1]}),svg('stop',{offset:'100%','stop-color':palette[0]})]);defs.append(gradient);
-  const normals=pts.map((p,i)=>{const prev=pts[Math.max(0,i-1)],next=pts[Math.min(80,i+1)],x=next.x-prev.x,y=next.y-prev.y,n=Math.hypot(x,y)||1;return {x:-y/n,y:x/n};});
-  const width=i=>(type==='python'?23:19)*(1-i/80)**.72+1;
-  const edge=(i,f)=>[pts[i].x+normals[i].x*width(i)*f,pts[i].y+normals[i].y*width(i)*f];
-  const closedPath=coords=>'M'+coords.map(p=>p.join(',')).join(' L')+' Z';
-  const shape=closedPath(pts.map((_,i)=>edge(i,1)).concat(pts.map((_,i)=>edge(i,-1)).reverse()));
-  const under=closedPath(pts.map((_,i)=>edge(i,1)).concat(pts.map((_,i)=>edge(i,.40)).reverse()));
-  g.append(svg('path',{d:shape,fill:'#172b1d',opacity:'.24',transform:'translate(3 5)'}),svg('path',{d:shape,fill:'url(#'+gradId+')',stroke:palette[0],'stroke-width':2.2,'stroke-linejoin':'round'}),svg('path',{d:under,fill:'#f4df9f',opacity:'.95'}));
-  const distances=[0];for(let i=1;i<pts.length;i++)distances.push(distances[i-1]+Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y));
-  let last=-100;
-  for(let i=4;i<76;i++){
-   const p=pts[i],n=normals[i],w=width(i),gap=Math.max(8,w*.58);if(distances[i]-last<gap)continue;last=distances[i];
-   const t={x:n.y,y:-n.x},a=edge(i,.42),b=edge(i,.96);
-   g.append(svg('path',{d:'M'+a.join(' ')+' Q'+(b[0]-t.x*w*.32)+' '+(b[1]-t.y*w*.32)+' '+b.join(' '),fill:'none',stroke:'#af985a','stroke-width':Math.max(.6,w*.075),opacity:'.85'}));
-   if(type==='krait'&&i%3!==0){g.append(svg('line',{x1:p.x-n.x*w*.82,y1:p.y-n.y*w*.82,x2:p.x+n.x*w*.36,y2:p.y+n.y*w*.36,stroke:'#f9f2d9','stroke-width':Math.max(1,w*.38),'stroke-linecap':'round',opacity:'.78'}));}
-   else for(const f of [-.65,-.12]){
-    const [x,y]=edge(i,f),r=Math.max(1,w*.27);
-    const d='M'+(x-t.x*r)+' '+(y-t.y*r)+' Q'+(x+n.x*r*.78)+' '+(y+n.y*r*.78)+' '+(x+t.x*r)+' '+(y+t.y*r)+' Q'+(x-n.x*r*.78)+' '+(y-n.y*r*.78)+' '+(x-t.x*r)+' '+(y-t.y*r)+' Z';
-    g.append(svg('path',{d,stroke:palette[0],'stroke-width':Math.max(.5,r*.16),fill:palette[2],'fill-opacity':f<-.3?'.36':'.17'}));
-   }
-  }
-  // Two transparent PNG expressions, using the same bounding box throughout
-  // the bite to avoid shifting the observed head square.
-  const size=103,x=Math.max(0,Math.min(1000-size,a.x-size/2)),y=Math.max(0,Math.min(1000-size,a.y-size*.68));
-  const head=svg('g',{class:'snake-head'},[
-   svg('image',{href:'assets/images/'+type+'-head.png',x,y,width:size,height:size,class:'snake-mouth-closed'}),
-   svg('image',{href:'assets/images/'+type+'-bite.png',x,y,width:size,height:size,class:'snake-mouth-open'})]);
-  bodies.append(g);heads.append(svg('g',{class:'snake-shape',id:id+'-snake-'+l.from},[head]));
+  const type=l.type||'viper',pts=snakePoints(l.from,l.to);
+  const g=SLSerpent.svgBody(pts,type,id+'-grad-'+l.from,defs);
+  g.classList.add('snake-body');bodies.append(g);
+  const head=svg('g',{class:'snake-head'},[SLSerpent.sprite(type,'bite',SLSerpent.headBox(a),{class:'snake-mouth-open'})]);
+  heads.append(svg('g',{class:'snake-shape',id:id+'-snake-'+l.from},[head]));
  }
 }
 function makeGrid(container,board,strategy,interactive=true){

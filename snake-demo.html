@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ular Tangga — Simulasi Terkaman</title>
+<link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/serpent.css">
+<style>
+.demo-shell{max-width:760px;margin:auto;padding:16px}.demo-shell h1{font-size:clamp(23px,5vw,36px);line-height:1.1;margin:.25rem 0}.demo-shell p{line-height:1.45}.demo-controls{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin:12px 0}.demo-controls label{flex:1;min-width:105px}.demo-controls button{white-space:nowrap;min-height:42px}.demo-board{width:min(100%,calc(100dvh - 225px));min-width:min(100%,290px);margin:0 auto}.demo-status{min-height:27px;margin-top:12px;text-align:center;font-weight:750}.demo-legend{font-size:13px;text-align:center;color:var(--muted)}@media(max-width:720px){.demo-shell{padding:10px}.demo-board{width:100%}.demo-controls{gap:5px}.demo-controls button{min-height:38px;padding:7px 10px}}
+.demo-board .cell{background:#f1d49c;color:#68471f}.demo-board .cell.t1,.demo-board .cell.t3{background:#d5a463}.demo-board .cell.finish{background:#f2c155}.demo-board .cell .num{background:#fff5d778}.demo-board .cells{background:#aa8455}.demo-board.board{border-color:#835b2a}
+</style>
+<script defer src="js/config.js"></script><script defer src="js/rules.js"></script><script defer src="js/serpent.js"></script><script defer src="js/ui.js"></script><script defer src="js/snake-demo.js"></script>
+</head><body data-theme="forest">
+<header class="topbar"><a class="brand" href="index.html"><span class="brand-mark">▦</span><span>Ular<span>Tangga</span><small>SIMULASI ANIMASI</small></span></a><nav><a href="index.html" class="button subtle">← Kembali ke game</a></nav></header>
+<main class="demo-shell"><h1>Simulasi terkaman ular</h1><p>Bidak diterkam, dikunyah, ditelan, lalu muncul di ujung ekor. Coba animasi tanpa mengubah permainan Anda.</p>
+<div class="demo-controls"><label>Jenis ular<select id="demo-type"><option value="viper">Viper hijau</option><option value="python">Sanca emas</option><option value="cobra">Kobra ungu</option><option value="krait">Weling belang</option></select></label><label>Kecepatan<select id="demo-speed"><option value="1">Normal</option><option value="1.6">Lambat</option><option value=".35">Cepat</option></select></label><button class="primary" id="demo-play">▶ Simulasi terkaman</button><button class="subtle" id="demo-skip" disabled>Lewati</button></div>
+<div id="board" class="board demo-board" aria-label="Papan simulasi"><div id="cells" class="cells"></div><svg id="board-art" viewBox="0 0 1000 1000" aria-hidden="true"></svg><div id="pieces" class="pieces"><div class="piece" id="demo-piece" style="--player:#d74339">🐱</div></div></div>
+<div id="demo-status" role="status" class="demo-status">Kotak 85 → 24</div><p class="demo-legend">Simulasi visual · tidak mengubah statistik maupun riwayat permainan.</p>
+</main>
+</body></html>

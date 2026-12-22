@@ -14,7 +14,8 @@ test('all four reference-inspired snake heads have matching transparent 192px po
 });
 test('local and online art use the normal/bite sprite pair, cached for offline local play',()=>{
  const ui=fs.readFileSync(path.join(root,'js/ui.js'),'utf8'),online=fs.readFileSync(path.join(root,'js/online-classic.js'),'utf8'),sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
- assert.match(ui,/-head\.png/);assert.match(ui,/-bite\.png/);
+ const art=fs.readFileSync(path.join(root,'js/serpent.js'),'utf8');
+ assert.match(ui,/SLSerpent\.svgBody/);assert.match(online,/SLSerpent\.canvasBody/);assert.match(art,/sprite\(type,'head'/);assert.match(art,/sprite\(type,'bite'/);
  assert.match(online,/\['head','bite'\]/);assert.match(sw,/\['head','bite'\]/);
  assert.doesNotMatch(ui,/-jaw\.png/);
 });

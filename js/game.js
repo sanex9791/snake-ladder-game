@@ -73,12 +73,15 @@ async function animateMove(m){
   const head=$('main-snake-'+m.landing);
   if(m.blocked){S.effect('blocked');U.biteText('🛡 AMAN!',m.landing);await wait(700);}
   else {
-   S.effect('snake');if(prefs.vibrate&&navigator.vibrate)try{navigator.vibrate([90,45,90]);}catch{}$('board').classList.add('dramatic');showNotice('Ular '+C.TYPES[m.link.type][0]+' menerkam!');
-   U.biteText('!',m.landing);if(head)head.classList.add('snake-bite');await wait(650);
-   if(head)head.classList.add('open');U.biteText('NYAM!',m.landing);await wait(850);if(head)head.classList.remove('open');await wait(650);
-   /** Follow the rendered snake path. Checkpoints can shorten the descent. */
-   const end=m.link.to,pts=U.snakePoints(m.landing,end).map(p=>({x:p.x,y:p.y}));U.biteText('',m.landing);await U.animateCoords(i,pts,3000*scale());if(m.to!==end)U.setPiece(i,m.to);
-   U.biteText('PLUP!',m.to);await wait(650);
+   S.effect('snake');if(prefs.vibrate&&navigator.vibrate)try{navigator.vibrate([90,45,90]);}catch{}
+   $('board').classList.add('dramatic');const version=serial,p=s.players[i];
+   showNotice('Ular '+C.TYPES[m.link.type][0]+' menerkam!');
+   await SLSerpent.attack({board:$('board'),token:$('piece-'+i),type:m.link.type,
+    points:U.snakePoints(m.landing,m.link.to),landing:U.tokenPos(m.landing,i),destination:U.tokenPos(m.to,i),
+    icon:C.ANIMALS[p.animal][0],color:p.color,wait,cancelled:()=>skip||prefs.reduce||version!==serial,
+    notify:msg=>showNotice(msg+' · '+p.name),headVisibility:visible=>{if(head)head.style.visibility=visible?'':'hidden';},
+    playSound:phase=>S.effect(phase==='attack'?'snake':phase==='swallow'?'gulp':'pop')});
+   if(version!==serial)return;U.setPiece(i,m.to);if(m.to!==m.link.to)showNotice('Checkpoint melindungi '+p.name+' di kotak '+m.to+'.');
   }
   if(head)head.classList.remove('snake-bite','open');$('board').classList.remove('dramatic');U.biteText('',m.to);
  }else if(m.kind==='portal'){S.effect('portal');U.biteText('✦',m.landing);await wait(450);U.setPiece(i,m.to);await wait(250);U.biteText('',m.to);}

@@ -40,3 +40,6 @@ npm run build
 Node 22 digunakan untuk pengujian/build saja. Tes mencakup aturan lama, room, strategi, 1.000 papan acak, 500 pertandingan AI, target petualangan dan validator editor.
 Untuk uji browser otomatis lokal, instal Playwright (`npm install --no-save playwright`), lalu jalankan `npx playwright install chromium` dan `npm run test:browser`. Jika menggunakan Chromium sistem, atur `CHROMIUM_PATH`. Uji ukuran responsif juga dapat dilihat pada `qa-responsive.html` dalam hasil build.
 Vercel: build `npm run build`, output `public`, Node 22; pertahankan konfigurasi Blob private untuk online.
+
+## Simulasi terkaman
+Buka `snake-demo.html` (atau tombol **Demo terkaman** pada halaman utama) untuk melihat animasi yang sama dengan pertandingan: kepala mundur lalu menerkam, bidak masuk di mulut, dikunyah dan hilang, tonjolan lewat di dalam badan yang berkelok, bidak keluar dengan PLUP di tujuan. Tidak mengubah giliran, statistik, hasil dadu, atau room. Mode lokal menghormati Pause, Lewati, pengaturan kurangi animasi dan Checkpoint; mode Online memakai animasi yang sama dengan durasi mengikuti pengaturan kecepatan. Aset tubuh dan rute visual dipakai bersama melalui `js/serpent.js`.
