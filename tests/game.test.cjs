@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs');
-const enginePath=fs.existsSync(path.join(__dirname,'../js/game.js'))?'../js/game.js':'../dist/js/game.js';
+const enginePath='../js/online-classic.js';
 const {COLS,ROWS,FINISH,ANIMALS,validAnimal,LADDERS,SNAKES,MODES,createMatch,gridPosition,rollDice,planMove,applyRoll}=require(enginePath);
 test('100 unique board coordinates and zigzag (including all row boundaries)',()=>{
   assert.equal(COLS,10);assert.equal(ROWS,10);assert.equal(FINISH,100);

@@ -2,7 +2,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const {createRoomService,ROOM_LIFETIME}=require('../lib/rooms.cjs');
-const {BOARD_VERSION,FINISH,LADDERS,SNAKES}=require('../js/game.js');
+const {BOARD_VERSION,FINISH,LADDERS,SNAKES}=require('../js/online-classic.js');
 const {createBlobStore}=require('../lib/blob-store.cjs');
 function fixture(rolls=[3,1,6,2]){
   const map=new Map();let time=10000;

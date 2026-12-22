@@ -1,138 +1,65 @@
 <!doctype html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#183b34">
-  <meta name="description" content="Mainkan Ular Tangga 100 kotak dengan teman atau komputer.">
-  <title>Ular Tangga — Arena Permainan</title>
-  <link rel="stylesheet" href="css/style.css">
-  <script src="js/game.js" defer></script>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#193a32"><meta name="description" content="Ular Tangga: Klasik & Strategi, bermain bersama teman atau AI.">
+<title>Ular Tangga — Petualangan Strategi</title>
+<link rel="stylesheet" href="css/style.css">
+<script defer src="js/config.js"></script><script defer src="js/rules.js"></script><script defer src="js/ai.js"></script><script defer src="js/audio.js"></script><script defer src="js/ui.js"></script><script defer src="js/game.js"></script>
 </head>
-<body>
-<header class="topbar">
-  <div class="topbar-inner">
-    <a class="brand" href="./" aria-label="Ular Tangga, halaman utama">
-      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-      <span>Ular<span class="brand-accent">Tangga</span><small>BOARD GAME</small></span>
-    </a>
-    <nav class="header-actions" aria-label="Menu permainan">
-      <button class="icon-button" id="settings-button" type="button" aria-label="Pengaturan"><span aria-hidden="true">⚙</span><span>Pengaturan</span></button>
-      <button class="icon-button" id="help-button" type="button" aria-label="Cara bermain"><span class="help-icon" aria-hidden="true">?</span><span>Cara bermain</span></button>
-    </nav>
-  </div>
-</header>
-
+<body data-theme="forest">
+<header class="topbar"><a class="brand" href="index.html" aria-label="Ular Tangga"><span class="brand-mark">▦</span><span>Ular<span>Tangga</span><small>KLASIK & STRATEGI</small></span></a><nav><a href="online.html" class="button subtle" id="online-link">🌐 Online</a><button id="help-btn" class="subtle" title="Cara bermain">? <span>Bantuan</span></button><button id="settings-btn" class="subtle" title="Pengaturan">⚙ <span>Pengaturan</span></button></nav></header>
 <main class="shell">
-  <section class="game-heading">
-    <div><h1>Ayo main Ular Tangga!</h1><p>Naik tangga, hindari ular, dan raih kotak 100.</p></div>
-    <div class="mode-field"><label for="mode-select">Mode permainan</label>
-      <select id="mode-select"><option value="pvp">Player vs Player</option><option value="pvc">Player vs Computer</option><option value="cvc">Computer vs Computer</option><option value="online">Multiplayer Online</option></select>
-    </div>
-  </section>
-  <section class="online-banner" id="online-banner">
-    <div><strong id="online-title">Main bersama teman dari mana saja</strong><p id="online-status">Buat room atau gabung dengan kode undangan.</p></div>
-    <div class="online-actions" id="lobby-actions"><button type="button" id="create-room" class="room-primary">+ Create Room</button><button type="button" id="join-room" class="secondary-button">Join Room</button></div>
-    <div class="online-actions" id="room-actions" hidden><button type="button" id="copy-code" class="room-code" title="Salin kode room"><small>KODE ROOM</small><strong id="room-code"></strong></button><button type="button" id="copy-invite" class="room-primary">Salin undangan</button><button type="button" id="sync-room" class="secondary-button">Sinkronkan</button><button type="button" id="leave-room" class="secondary-button">Keluar</button></div>
-  </section>
-  <section class="animal-setup" id="animal-setup" aria-labelledby="animal-heading">
-    <div class="animal-setup-header"><div><h2 id="animal-heading">Pilih bidak binatang</h2><p>Pilih satu binatang berbeda untuk masing-masing pemain.</p></div></div>
-    <div class="animal-players">
-      <div class="animal-player animal-a"><div class="animal-player-title"><strong id="pick-label-0">Pemain 1</strong><span id="pick-summary-0">Belum memilih</span></div><div class="animal-picker" id="pick-0" aria-label="Pilih bidak pemain pertama"></div></div>
-      <div class="animal-player animal-b"><div class="animal-player-title"><strong id="pick-label-1">Pemain 2</strong><span id="pick-summary-1">Belum memilih</span></div><div class="animal-picker" id="pick-1" aria-label="Pilih bidak pemain kedua"></div></div>
-    </div>
-    <div class="animal-start-row"><button id="start-game" class="room-primary" type="button" disabled>Mulai permainan</button></div>
-  </section>
-  <div class="game-layout">
-    <section class="board-card" aria-label="Area papan permainan">
-      <div class="board-info">
-        <div class="board-title"><span class="board-dot"></span><strong>Papan permainan</strong><span class="board-dim">10 × 10</span></div>
-        <span id="game-tag" class="live-tag">Siap bermain</span>
-      </div>
-      <div class="board-toolbar">
-        <label for="zoom-select">Zoom</label><select id="zoom-select"><option value="fit" selected>Pas layar</option><option value="small">Ringkas</option><option value="normal">Normal</option><option value="large">Besar</option></select>
-        <button class="secondary-button" id="find-player-0" type="button" aria-label="Lihat posisi pemain 1"><span class="mini-token token-a">1</span></button>
-        <button class="secondary-button" id="find-player-1" type="button" aria-label="Lihat posisi pemain 2"><span class="mini-token token-b">2</span></button>
-        <button class="secondary-button" id="find-finish" type="button" aria-label="Lihat kotak finish">★ Finish</button>
-        <label class="follow-label"><input type="checkbox" id="follow-token" checked> Ikuti bidak</label>
-      </div>
-      <div class="board-frame" id="board-viewport" tabindex="0" aria-label="Papan dapat digulir ke atas, bawah, kiri dan kanan">
-        <div class="board" id="board" aria-label="Papan Ular Tangga, 100 kotak">
-          <div class="cells" id="cells"></div>
-          <canvas id="board-art" width="1000" height="1000" aria-hidden="true"></canvas>
-          <div id="tokens" class="token-layer" aria-hidden="true"><div class="token token-a" id="token-0" hidden><span>1</span></div><div class="token token-b" id="token-1" hidden><span>2</span></div></div>
-        </div>
-      </div>
-      <div class="board-footer">
-        <div class="start-dock"><span class="start-label">MULAI</span><span id="start-0" class="mini-token token-a">1</span><span id="start-1" class="mini-token token-b">2</span><span id="start-empty" hidden>Semua di papan</span></div>
-        <div class="legend"><span><i class="ladder-key"></i> Tangga</span><span><i class="snake-key"></i> Ular</span><span><i class="finish-key">★</i> Finish</span></div>
-      </div>
-      <div class="board-message" id="board-message" role="status" aria-live="polite">Pemain 1 mendapat giliran pertama. Lempar dadu untuk mulai!</div>
-    </section>
-    <aside class="sidebar" aria-label="Panel permainan">
-      <section class="panel players-panel">
-        <div class="panel-heading"><h2>Pemain</h2><span id="round-number">Ronde 1</span></div>
-        <div class="player-card" id="player-0">
-          <div class="player-avatar token-a" id="avatar-0">1</div><div class="player-info"><div class="player-line"><strong id="name-0">Pemain 1</strong><span class="turn-pill" id="turn-0">Giliran</span></div><div class="player-sub" id="type-0">Manusia</div><span class="animal-name" id="animal-name-0">Belum memilih</span><div class="progress-track"><div class="progress-fill a" id="progress-0"></div></div></div>
-          <div class="player-position"><strong id="pos-0">0</strong><small>/ 100</small></div>
-        </div>
-        <div class="player-card" id="player-1">
-          <div class="player-avatar token-b" id="avatar-1">2</div><div class="player-info"><div class="player-line"><strong id="name-1">Pemain 2</strong><span class="turn-pill" id="turn-1" hidden>Giliran</span></div><div class="player-sub" id="type-1">Manusia</div><span class="animal-name" id="animal-name-1">Belum memilih</span><div class="progress-track"><div class="progress-fill b" id="progress-1"></div></div></div>
-          <div class="player-position"><strong id="pos-1">0</strong><small>/ 100</small></div>
-        </div>
-      </section>
-      <section class="panel dice-panel">
-        <div class="dice-heading"><span class="turn-label">GILIRAN SEKARANG</span><h2 id="current-player">Pemain 1</h2></div>
-        <div class="dice-stage"><div id="dice" class="dice" data-value="1" aria-label="Dadu belum dilempar"><span class="pip p1"></span><span class="pip p2"></span><span class="pip p3"></span><span class="pip p4"></span><span class="pip p5"></span><span class="pip p6"></span><span class="pip p7"></span><span class="pip p8"></span><span class="pip p9"></span></div><span id="dice-result" class="dice-caption">Lempar untuk mulai</span></div>
-        <button id="roll-button" class="roll-button" type="button"><span class="roll-icon" aria-hidden="true">⚄</span><span id="roll-label">Roll Dice</span></button>
-        <div class="secondary-actions"><button id="new-button" type="button" class="secondary-button"><span aria-hidden="true">↻</span><span id="new-label">New Game</span></button><button id="pause-button" type="button" class="secondary-button"><span id="pause-icon" aria-hidden="true">Ⅱ</span><span id="pause-label">Pause</span></button></div>
-      </section>
-      <section class="panel history-panel">
-        <div class="panel-heading"><h2>Riwayat langkah</h2><span id="history-count">0 lemparan</span></div>
-        <div id="history-empty" class="history-empty"><span class="empty-icon" aria-hidden="true">☷</span><p>Belum ada lemparan dadu.</p><small>Langkah pemain akan tampil di sini.</small></div>
-        <ol id="history-list" class="history-list" aria-label="Riwayat langkah terbaru"></ol>
-      </section>
-    </aside>
+<section id="setup" class="setup-layout" aria-labelledby="setup-title">
+ <div class="intro"><div class="intro-kicker">PERMAINAN PAPAN</div><h1 id="setup-title">Taklukkan tangga.<br>Hindari ular.</h1><p>Pilih cara bermain, ajak teman, dan jadilah yang pertama sampai ke kotak 100.</p><div class="intro-mini" id="mini-board" aria-hidden="true"></div><div class="setup-links"><button id="resume-btn" class="primary" hidden>Lanjutkan permainan</button><button id="editor-btn" class="subtle">✎ Editor papan</button><button id="stats-btn" class="subtle">🏆 Statistik</button><button id="install-btn" class="subtle" hidden>Install game</button></div></div>
+ <form id="setup-form" class="setup-card">
+  <div class="setup-heading"><h2>Permainan baru</h2><span id="setup-status"></span></div>
+  <div class="config-grid">
+   <label>Mode peserta<select id="mode"><option value="pvp">Player vs Player</option><option value="pvc">Player vs Computer</option><option value="cvc">Computer vs Computer</option><option value="adventure">Petualangan</option></select></label>
+   <label>Gaya aturan<select id="style"><option value="classic">Klasik</option><option value="strategy">Strategi</option></select></label>
+   <label id="count-label">Jumlah pemain<select id="count"><option value="2">2 pemain</option><option value="3">3 pemain</option><option value="4">4 pemain</option></select></label>
+   <label id="ai-label">Kesulitan AI<select id="difficulty"><option value="easy">Mudah</option><option value="medium" selected>Sedang</option><option value="hard">Sulit</option></select></label>
+   <label id="board-label">Papan<select id="preset"><option value="relax">Santai</option><option value="classic" selected>Klasik</option><option value="extreme">Ekstrem</option><option value="random">Acak</option><option value="custom" hidden>Papan editor</option></select></label>
+   <label>Tema<select id="theme"><option value="forest">Hutan</option><option value="space">Luar Angkasa</option><option value="ocean">Bawah Laut</option><option value="batik">Nusantara</option></select></label>
+   <label id="level-label" hidden>Level petualangan<select id="level"></select></label>
   </div>
-  <footer class="footer"><span>Ular Tangga</span><span>Lokal &amp; online · 2 pemain · 100 kotak</span></footer>
+  <div id="adventure-info" class="callout" hidden></div>
+  <div class="player-setup-heading"><h3>Pilih bidak pemain</h3><span id="animal-hint">Binatang dan warna harus berbeda.</span></div>
+  <div id="player-setup" class="player-setup"></div>
+  <p id="setup-error" class="error" role="alert" hidden></p>
+  <button type="submit" class="primary start-button">Mulai permainan <span>→</span></button>
+ </form>
+</section>
+<section id="play" class="play-layout" hidden>
+ <aside class="player-side panel"><div class="panel-title"><h2>Pemain</h2><span id="round-label">Ronde 1</span></div><div id="players"></div><div class="side-actions"><button id="pause-btn" class="subtle">Ⅱ Pause</button><button id="new-btn" class="subtle">↻ New Game</button><button id="speed-btn" class="subtle">⚡ Percepat</button></div></aside>
+ <section class="board-zone"><div class="board-heading"><div><strong id="board-name">Papan Klasik</strong><small id="style-label">10 × 10 · Klasik</small></div><span id="turn-pill" class="turn-pill">Bersiap</span></div>
+  <div id="board" class="board" aria-label="Papan Ular Tangga 100 kotak"><div id="cells" class="cells"></div><svg id="board-art" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"></svg><div id="pieces" class="pieces"></div><div id="bite-text" class="bite-text" hidden></div></div>
+  <div class="board-foot"><div id="start-dock" class="start-dock"><b>MULAI</b></div><div id="board-tooltip" role="status">Pilih kotak untuk melihat efeknya.</div><span id="legend">↑ Tangga · ↓ Ular</span></div>
+  <section class="controls panel" id="controls" aria-label="Kontrol permainan">
+   <div id="turn-notice" class="turn-notice" role="status" aria-live="polite">Lempar dadu untuk mulai.</div>
+   <div class="control-row"><div id="dice" class="dice-group"><button class="die" disabled aria-label="Dadu"><span>⚀</span></button></div><button id="roll-btn" class="primary roll-btn">⚄ Roll Dice</button><button id="resolve-btn" class="primary" hidden>Jalankan</button><button id="mobile-history" class="subtle" title="Riwayat">☷</button></div>
+   <div id="ability-row" class="ability-row" hidden></div>
+  </section>
+ </section>
+ <aside id="history-panel" class="history-side panel"><div class="panel-title"><h2>Riwayat</h2><button id="history-close" class="subtle" aria-label="Tutup riwayat">×</button></div><div id="game-status" class="status-box"></div><ol id="history" class="history"></ol><div class="history-bottom"><button class="subtle" id="game-stats-btn">Statistik & pencapaian</button></div></aside>
+</section>
 </main>
-
-<dialog id="settings-dialog" class="modal" aria-label="Pengaturan">
-  <div class="modal-header"><h2>Pengaturan</h2><button class="close-button" type="button" data-close="settings-dialog" aria-label="Tutup pengaturan">×</button></div>
-  <div class="setting-row"><div><strong>Efek suara</strong><p>Suara dadu, ular, tangga, dan kemenangan.</p></div><label class="switch"><input id="sound-setting" type="checkbox" aria-label="Aktifkan efek suara"><span></span></label></div>
-  <div class="setting-row speed-row"><div><strong>Kecepatan animasi</strong><p>Atur tempo pergerakan bidak dan AI.</p></div><select id="speed-setting" aria-label="Kecepatan animasi"><option value="slow">Lambat</option><option value="normal">Normal</option><option value="fast">Cepat</option></select></div>
-  <button class="primary-modal" data-close="settings-dialog" type="button">Selesai</button>
+<footer>Ular Tangga · Main lokal tanpa internet <span>100 kotak · 2–4 pemain</span></footer>
+<dialog id="settings-dialog" class="modal"><div class="modal-head"><h2>Pengaturan</h2><button data-close="settings-dialog" class="subtle" aria-label="Tutup">×</button></div>
+ <div id="settings-list" class="settings-list">
+ <label>Tema<select data-pref="theme"><option value="forest">Hutan</option><option value="space">Luar Angkasa</option><option value="ocean">Bawah Laut</option><option value="batik">Nusantara</option></select></label>
+ <label>Mode gelap<input type="checkbox" data-pref="dark"></label><label>Efek suara<input type="checkbox" data-pref="sound"></label><label>Volume efek<input type="range" min="0" max="1" step=".05" data-pref="volume"></label>
+ <label>Musik latar<input type="checkbox" data-pref="music"></label><label>Volume musik<input type="range" min="0" max="1" step=".05" data-pref="musicVolume"></label>
+ <label>Kecepatan<select data-pref="speed"><option value="slow">Lambat</option><option value="normal">Normal</option><option value="fast">Cepat</option></select></label>
+ <label>Kurangi animasi<input type="checkbox" data-pref="reduce"></label><label>Getaran ular<input type="checkbox" data-pref="vibrate"></label>
+ <label>Tabrakan (Strategi)<input type="checkbox" data-pref="collision"></label><label>Peristiwa acak (Strategi)<input type="checkbox" data-pref="events"></label>
+ <label>Aturan akhir<select data-pref="end"><option value="exact">Angka tepat</option><option value="bounce">Pantulan</option></select></label>
+ </div><p class="muted">Aturan permainan diterapkan pada pertandingan baru. Tema, suara, dan animasi langsung berubah.</p><button class="primary full" data-close="settings-dialog">Selesai</button>
 </dialog>
-<dialog id="help-dialog" class="modal" aria-label="Cara bermain">
-  <div class="modal-header"><h2>Cara bermain</h2><button class="close-button" type="button" data-close="help-dialog" aria-label="Tutup bantuan">×</button></div>
-  <ul class="rules"><li>Pilih bidak binatang yang berbeda untuk kedua pemain sebelum mulai.</li><li>Kedua pemain mulai dari posisi 0, sebelum kotak 1.</li><li>Lempar dadu dan maju sesuai angka yang keluar, mengikuti jalur zigzag.</li><li>Mendarat di kaki tangga berarti naik ke ujung atasnya.</li><li>Mendarat di kepala ular berarti turun ke ekornya.</li><li>Harus tepat mencapai kotak 100. Jika hasil dadu terlalu besar, bidak tetap di posisi semula.</li><li>Setiap lemparan mengakhiri giliran, termasuk saat mendapat angka 6.</li><li>Geser papan 10 × 10, pilih zoom, atau gunakan fitur Ikuti bidak agar posisi pemain selalu terlihat.</li></ul>
-  <p class="modal-note">Dalam mode Computer, komputer melempar dadu secara otomatis. Gunakan Pause untuk menjeda simulasi. Dalam Multiplayer Online, buat room atau masukkan kode dari teman. Dadu dan giliran disinkronkan melalui server.</p>
-  <button class="primary-modal" data-close="help-dialog" type="button">Mengerti</button>
-</dialog>
-<dialog id="new-dialog" class="modal" aria-label="Konfirmasi permainan baru">
-  <div class="modal-header"><h2>Permainan baru</h2><button class="close-button" type="button" data-close="new-dialog" aria-label="Tutup">×</button></div>
-  <p id="new-description">Mulai permainan baru? Progres permainan saat ini akan dihapus.</p>
-  <label for="new-mode" class="modal-label">Mode permainan</label>
-  <select id="new-mode"><option value="pvp">Player vs Player</option><option value="pvc">Player vs Computer</option><option value="cvc">Computer vs Computer</option><option value="online">Multiplayer Online</option></select>
-  <div class="modal-buttons"><button type="button" class="secondary-button" data-close="new-dialog">Batal</button><button type="button" class="primary-modal" id="confirm-new">Mulai permainan</button></div>
-</dialog>
-<dialog id="win-dialog" class="modal win-modal" aria-labelledby="winner-name">
-  <div class="trophy" aria-hidden="true">🏆</div><h2 id="winner-name">Pemain 1 menang!</h2><p id="win-description">Berhasil mencapai kotak 100.</p>
-  <button class="primary-modal" type="button" id="win-new">Main lagi</button><button class="secondary-button" data-close="win-dialog" type="button">Lihat papan</button>
-</dialog>
-<dialog id="room-dialog" class="modal" aria-labelledby="room-dialog-title">
-  <div class="modal-header"><h2 id="room-dialog-title">Create Room</h2><button class="close-button" type="button" data-close="room-dialog" aria-label="Tutup room">×</button></div>
-  <div class="room-tabs"><button class="secondary-button" type="button" id="tab-create">Create Room</button><button class="secondary-button" type="button" id="tab-join">Join Room</button></div>
-  <form id="room-form">
-    <label class="modal-label" for="room-name">Nama pemain</label><input id="room-name" maxlength="24" autocomplete="nickname" placeholder="Nama Anda" />
-    <div id="room-code-field" hidden><label class="modal-label" for="room-input">Kode room</label><input id="room-input" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="8 karakter" /></div>
-    <div class="animal-player-title room-animal-title"><strong>Pilih bidak Anda</strong><span id="room-selected-animal">Belum memilih</span></div>
-    <div class="animal-picker" id="room-animal-picker" aria-label="Pilihan bidak binatang"></div>
-    <p id="room-hint">Bagikan kode room ke teman setelah room dibuat.</p>
-    <p id="room-error" class="room-error" role="alert" hidden></p>
-    <button type="submit" class="primary-modal" id="room-submit">Buat room</button>
-  </form>
-</dialog>
-<div id="confetti" aria-hidden="true"></div>
-</body>
-</html>
+<dialog id="help-dialog" class="modal"><div class="modal-head"><h2>Cara bermain</h2><button class="subtle" data-close="help-dialog">×</button></div><div id="tutorial-progress" class="progress"></div><h3 id="tutorial-title"></h3><p id="tutorial-body"></p><div class="tutorial-art" id="tutorial-art"></div><div class="dialog-actions"><button id="tutorial-skip" class="subtle">Lewati</button><button id="tutorial-next" class="primary">Berikutnya</button></div></dialog>
+<dialog id="stats-dialog" class="modal"><div class="modal-head"><h2>Statistik & pencapaian</h2><button data-close="stats-dialog" class="subtle">×</button></div><div id="stats-content"></div><button class="primary full" data-close="stats-dialog">Tutup</button></dialog>
+<dialog id="win-dialog" class="modal win-dialog"><div class="trophy">🏆</div><h2 id="win-title"></h2><p id="win-summary"></p><div id="win-stats"></div><div id="win-achievements"></div><div class="dialog-actions"><button id="win-home" class="subtle">Menu utama</button><button id="win-rematch" class="primary">Main ulang</button><button id="win-next" class="primary" hidden>Level berikutnya</button></div></dialog>
+<dialog id="confirm-dialog" class="modal"><div class="modal-head"><h2>Permainan baru?</h2></div><p>Permainan saat ini akan diganti. Lanjutkan?</p><div class="dialog-actions"><button data-close="confirm-dialog" class="subtle">Batal</button><button id="confirm-new" class="primary">Ya, mulai baru</button></div></dialog>
+<dialog id="editor-dialog" class="modal editor-dialog"><div class="modal-head"><h2>Editor papan</h2><button data-close="editor-dialog" class="subtle">×</button></div><div class="editor-layout"><div id="editor-grid" class="editor-grid"></div><div><label>Nama papan<input id="editor-name" maxlength="40" value="Papan saya"></label><label>Alat<select id="editor-tool"><option value="snake">Ular (kepala → ekor)</option><option value="ladder">Tangga (kaki → atas)</option><option value="portal">Portal (awal → tujuan)</option><option value="energy">Energi</option><option value="trap">Jebakan</option><option value="checkpoint">Checkpoint</option><option value="delete">Hapus</option></select></label><p id="editor-instruction" class="callout">Pilih kotak awal.</p><div id="editor-errors" class="error" role="alert"></div><div class="editor-buttons"><button id="editor-undo" class="subtle">↶ Undo</button><button id="editor-clear" class="subtle">Kosongkan</button><button id="editor-save" class="primary">Simpan / ganti nama</button><button id="editor-test" class="primary">Coba papan</button></div><label>Papan tersimpan<select id="editor-saved"><option value="">Pilih papan</option></select></label><button id="editor-load" class="subtle full">Muat</button><button id="editor-delete" class="subtle full">Hapus papan tersimpan</button></div></div></dialog>
+<div id="confetti" class="confetti" aria-hidden="true"></div>
+</body></html>
