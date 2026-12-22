@@ -54,3 +54,12 @@ test('500 fair AI matches: measure hard vs medium and medium vs easy',()=>{
  for(const [a,b] of pairs){let wins=0;for(let i=0;i<250;i++){const rng=R.seeded(12017+i*7919),board=R.presetBoard(i%2?'extreme':'relax',rng,'medium');let s=mk(board,{mode:'cvc'},[p(0,'collector'),p(1,'collector')]);let t=0;const order=i%2?[a,b]:[b,a];while(s.winner===null&&t++<4000){R.roll(s,rng);A.play(s,rng,order[s.turn]);R.resolve(s,rng);}assert.notEqual(s.winner,null);if(order[s.winner]===a)wins++;}out[a+' vs '+b]=wins;assert(wins>125,JSON.stringify(out));}
  console.log('AI wins out of 250:',out);
 });
+
+test('every standard local preset generates a fresh validated board (including rematches)',()=>{
+ for(const name of Object.keys(C.PRESETS)){
+  const rng=R.seeded(12600);let previous=null;const seen=new Set();
+  for(let i=0;i<50;i++){const b=R.presetBoard(name,rng,'medium',false,previous);assert(R.validBoard(b).ok);assert.notEqual(R.layoutSignature(b),previous&&R.layoutSignature(previous));seen.add(R.layoutSignature(b));previous=b;}
+  assert.equal(seen.size,50);
+ }
+ const b=R.presetBoard('classic',R.seeded(8));const rebuilt=R.presetBoard('classic',R.seeded(8),'medium',false,b);assert.notEqual(R.layoutSignature(b),R.layoutSignature(rebuilt));
+});

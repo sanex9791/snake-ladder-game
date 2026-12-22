@@ -46,3 +46,6 @@ Buka `snake-demo.html` (atau tombol **Demo terkaman** pada halaman utama) untuk 
 
 ### v3.2.1 — lapisan papan
 Sorotan tujuan dadu serta fokus keyboard tetap di bawah SVG, sehingga ujung ular dan tangga tidak terpotong selama animasi. Nomor dan bidak tetap tampil di atas ilustrasi. Tes visual khusus: `npm run test:layering` (Playwright dan Chromium diperlukan).
+
+### v3.3 — papan acak setiap permainan baru
+Santai, Klasik, Ekstrem, Acak dan Petualangan mempertahankan jumlah konektor/pengaturan tetapi membuat susunan baru saat mulai atau main lagi. Papan editor sengaja tidak diacak, karena disusun pemain. Lanjutkan permainan mempertahankan papan tersimpan. Di Multiplayer Online server membuat satu papan acak (8 tangga, 7 ular) untuk setiap room baru atau rematch; kedua pemain menerima papan yang sama. Room v1 aktif masih memakai susunan lama hingga rematch, dan klien lama perlu refresh untuk room v2.

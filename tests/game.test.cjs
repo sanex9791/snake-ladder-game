@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs');
 const enginePath='../js/online-classic.js';
-const {COLS,ROWS,FINISH,ANIMALS,validAnimal,LADDERS,SNAKES,MODES,createMatch,gridPosition,rollDice,planMove,applyRoll}=require(enginePath);
+const {COLS,ROWS,FINISH,ANIMALS,validAnimal,LADDERS,SNAKES,boardFor,validLayout,generateBoard,MODES,createMatch,gridPosition,rollDice,planMove,applyRoll}=require(enginePath);
 test('100 unique board coordinates and zigzag (including all row boundaries)',()=>{
   assert.equal(COLS,10);assert.equal(ROWS,10);assert.equal(FINISH,100);
   const coords=new Set();
@@ -41,13 +41,13 @@ test('every ladder and snake triggers only when landing on its starting square',
 });
 test('PvP starts at zero and alternates turn after every roll, including six',()=>{
   const m=createMatch('pvp');assert.deepEqual(m.players.map(p=>p.position),[0,0]);assert(m.players.every(p=>!p.ai));
-  const a=applyRoll(m,6);assert.equal(a.player,0);assert.equal(m.turn,1);assert.equal(m.players[0].position,6);
-  const b=applyRoll(m,3);assert.equal(b.kind,'ladder');assert.equal(b.to,LADDERS[3]);assert.equal(m.turn,0);assert.equal(m.history.length,2);
+  const a=applyRoll(m,6);assert.equal(a.player,0);assert.equal(m.turn,1);assert.equal(m.players[0].position,planMove(0,6,m.board).to);
+  const ladder=+Object.keys(m.board.ladders)[0];m.players[1].position=ladder-1;const b=applyRoll(m,1);assert.equal(b.kind,'ladder');assert.equal(b.to,m.board.ladders[ladder]);assert.equal(m.turn,0);assert.equal(m.history.length,2);
 });
 test('PvC makes only second player AI, including AI ladder move and human snake',()=>{
   const m=createMatch('pvc');assert.deepEqual(m.players.map(p=>p.ai),[false,true]);
-  const snake=Number(Object.keys(SNAKES)[0]);m.players[0].position=snake-1;assert.equal(applyRoll(m,1).to,SNAKES[snake]);assert.equal(m.turn,1);
-  assert.equal(applyRoll(m,3).to,LADDERS[3]);assert.equal(m.turn,0);
+  const snake=Number(Object.keys(m.board.snakes)[0]);m.players[0].position=snake-1;assert.equal(applyRoll(m,1).to,m.board.snakes[snake]);assert.equal(m.turn,1);
+  const ladder=+Object.keys(m.board.ladders)[0];m.players[1].position=ladder-1;assert.equal(applyRoll(m,1).to,m.board.ladders[ladder]);assert.equal(m.turn,0);
 });
 test('exact win, overshoot, and post-win locking',()=>{
   const m=createMatch();m.players[0].position=FINISH-2;
@@ -64,7 +64,7 @@ test('1000 full seeded matches across 3 modes reach valid winners',()=>{
   let seed=12345;
   const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/2**32;};
   for(let game=0;game<1000;game++){
-    const m=createMatch(Object.keys(MODES)[game%3]);let turns=0;
+    const m=createMatch(Object.keys(MODES)[game%3],random);let turns=0;
     while(m.winner===null&&turns<10000){applyRoll(m,rollDice(random));turns++;}
     assert.notEqual(m.winner,null);
     assert.equal(m.players[m.winner].position,FINISH);
@@ -79,4 +79,14 @@ test('animal catalog has twelve unique choices, rejects invalid IDs',()=>{
   assert.equal(new Set(Object.values(ANIMALS).map(x=>x.icon)).size,12);
   assert(Object.keys(ANIMALS).every(validAnimal));
   for(const value of [null,undefined,'dragon','__proto__','constructor',42])assert.equal(validAnimal(value),false);
+});
+
+test('online classic new games generate valid distinct layouts and use their own links',()=>{
+ const R=require('../js/rules');let prior=null;const seen=new Set();
+ for(let i=1;i<=100;i++){
+  const m=createMatch(Object.keys(MODES)[i%3],R.seeded(i*911),prior);assert(validLayout(m.board));assert.equal(Object.keys(m.board.ladders).length,8);assert.equal(Object.keys(m.board.snakes).length,7);assert.notDeepEqual(m.board,prior);seen.add(JSON.stringify(m.board));
+  for(let pos=0;pos<100;pos++)for(let d=1;d<=6;d++){const move=planMove(pos,d,m.board),n=pos+d;assert.equal(move.to,n>100?pos:m.board.ladders[n]??m.board.snakes[n]??n);}
+  const restored=JSON.parse(JSON.stringify(m));assert.deepEqual(boardFor(restored),m.board);prior=m.board;
+ }
+ assert.equal(seen.size,100);
 });

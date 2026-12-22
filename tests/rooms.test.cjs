@@ -2,7 +2,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const {createRoomService,ROOM_LIFETIME}=require('../lib/rooms.cjs');
-const {BOARD_VERSION,FINISH,LADDERS,SNAKES}=require('../js/online-classic.js');
+const {BOARD_VERSION,LEGACY_VERSION,FINISH,LEGACY_BOARD,validLayout,planMove}=require('../js/online-classic.js');
 const {createBlobStore}=require('../lib/blob-store.cjs');
 function fixture(rolls=[3,1,6,2]){
   const map=new Map();let time=10000;
@@ -11,7 +11,7 @@ function fixture(rolls=[3,1,6,2]){
     async read(code){const item=map.get(code);return item?structuredClone(item):null;},
     async cas(code,etag,room){if(map.get(code)?.etag!==etag)return false;map.set(code,{room:structuredClone(room),etag:etag+1});return true;}
   };
-  const service=createRoomService(storage,{dice:()=>rolls.shift()??1,now:()=>time,codeGenerator:()=>'ABCD2345'});
+  const service=createRoomService(storage,{dice:()=>rolls.shift()??1,now:()=>time,codeGenerator:()=>'ABCD2345',boardRandom:require('../js/rules').seeded(9816)});
   const dispatch=body=>service.dispatch({boardVersion:BOARD_VERSION,animal:body.action==='create'?'cat':'dog',...body});
   const call=(action,result,revision=result.room.revision)=>dispatch({action,code:result.room.code,token:result.token,revision});
   return {dispatch,call,map,advance:ms=>time+=ms,async setup(){const host=await dispatch({action:'create',name:'Host'});const guest=await dispatch({action:'join',code:host.room.code,name:'Guest'});return {host,guest};}};
@@ -33,11 +33,11 @@ test('server-only dice, correct turn, stale replay, ladder and shared state',asy
   await assert.rejects(f.call('roll',guest),{status:403});
   const rev=guest.room.revision;
   const result=await f.dispatch({action:'roll',code:host.room.code,token:host.token,revision:rev,dice:6});
-  assert.equal(result.room.match.history[0].dice,3);assert.equal(result.room.match.players[0].position,LADDERS[3]);
+  assert.equal(result.room.match.history[0].dice,3);assert.equal(result.room.match.players[0].position,planMove(0,3,host.room.match.board).to);assert.deepEqual(result.room.match.board,host.room.match.board);
   assert.equal(result.room.match.turn,1);
   await assert.rejects(f.call('roll',host,rev),{status:409});
   const other=await f.call('state',guest);assert.deepEqual(other.room.match,result.room.match);
-  assert.equal((await f.call('roll',guest,other.room.revision)).room.match.players[1].position,1);
+  assert.equal((await f.call('roll',guest,other.room.revision)).room.match.players[1].position,planMove(0,1,host.room.match.board).to);
 });
 test('atomic concurrent join and roll permit only one mutation',async()=>{
   const f=fixture(),host=await f.dispatch({action:'create'});
@@ -50,9 +50,9 @@ test('atomic concurrent join and roll permit only one mutation',async()=>{
 });
 test('snake, overshoot, exact winner and host-only rematch',async()=>{
   const f=fixture([1,1,3,1,2]),{host,guest}=await f.setup(),item=f.map.get(host.room.code);
-  const snake=Number(Object.keys(SNAKES)[0]);
+  const snake=Number(Object.keys(item.room.match.board.snakes)[0]);
   item.room.match.players[0].position=snake-1;
-  let r=await f.call('roll',host,1);assert.equal(r.room.match.players[0].position,SNAKES[snake]);
+  let r=await f.call('roll',host,1);assert.equal(r.room.match.players[0].position,item.room.match.board.snakes[snake]);
   r=await f.call('roll',guest,r.room.revision);
   f.map.get(host.room.code).room.match.players[0].position=FINISH-2;
   r=await f.call('roll',host,r.room.revision);assert.equal(r.room.match.players[0].position,FINISH-2);assert.equal(r.room.match.history.at(-1).kind,'overshoot');
@@ -60,7 +60,7 @@ test('snake, overshoot, exact winner and host-only rematch',async()=>{
   r=await f.call('roll',host,r.room.revision);assert.equal(r.room.status,'finished');assert.equal(r.room.match.winner,0);
   await assert.rejects(f.call('roll',guest,r.room.revision),{status:409});
   await assert.rejects(f.call('rematch',guest,r.room.revision),{status:403});
-  r=await f.call('rematch',host,r.room.revision);assert.equal(r.room.status,'playing');assert.equal(r.room.epoch,1);assert.equal(r.room.match.rolls,0);assert.deepEqual(r.room.match.players.map(p=>p.position),[0,0]);assert.deepEqual(r.room.match.players.map(p=>p.animal),['cat','dog']);
+  r=await f.call('rematch',host,r.room.revision);assert.equal(r.room.status,'playing');assert.equal(r.room.epoch,1);assert.equal(r.room.match.rolls,0);assert(validLayout(r.room.match.board));assert.notDeepEqual(r.room.match.board,host.room.match.board);assert.deepEqual((await f.call('state',guest)).room.match.board,r.room.match.board);assert.deepEqual(r.room.match.players.map(p=>p.position),[0,0]);assert.deepEqual(r.room.match.players.map(p=>p.animal),['cat','dog']);
 });
 test('leave, expire, malformed requests and names',async()=>{
   const f=fixture(),{host,guest}=await f.setup();
@@ -101,4 +101,20 @@ test('room requires valid distinct animal selection before play',async()=>{
   assert.equal(guest.room.status,'playing');
   assert.deepEqual(guest.room.match.players.map(p=>p.animal),['panda','turtle']);
   assert.deepEqual((await f.call('state',host)).room.match.players.map(p=>p.animal),['panda','turtle']);
+});
+
+test('a waiting room keeps its server-generated board from create through join, poll and refresh',async()=>{
+ const f=fixture(),host=await f.dispatch({action:'create'});assert(validLayout(host.room.match.board));
+ const same=await f.call('state',host);assert.deepEqual(same.room.match.board,host.room.match.board);
+ const guest=await f.dispatch({action:'join',code:host.room.code});assert.deepEqual(guest.room.match.board,host.room.match.board);
+ await assert.rejects(f.dispatch({action:'state',boardVersion:LEGACY_VERSION,code:host.room.code,token:host.token}),{status:409});
+ await assert.rejects(f.dispatch({action:'create',boardVersion:LEGACY_VERSION}),{status:409});
+});
+test('existing v1 rooms retain old layout; rematch by new client upgrades to randomized board',async()=>{
+ const f=fixture(),{host,guest}=await f.setup();const m=f.map.get(host.room.code).room.match;m.boardVersion=LEGACY_VERSION;delete m.board;
+ let r=await f.call('state',host);assert.equal(r.room.match.boardVersion,LEGACY_VERSION);
+ r=await f.dispatch({action:'roll',boardVersion:LEGACY_VERSION,code:host.room.code,token:host.token,revision:r.room.revision});assert.equal(r.room.match.players[0].position,LEGACY_BOARD.ladders[3]);
+ const room=f.map.get(host.room.code).room;room.status='finished';room.match.winner=0;
+ r=await f.call('rematch',host,r.room.revision);assert.equal(r.room.match.boardVersion,BOARD_VERSION);assert(validLayout(r.room.match.board));assert.notDeepEqual(r.room.match.board,LEGACY_BOARD);
+ assert.deepEqual((await f.call('state',guest)).room.match.board,r.room.match.board);
 });

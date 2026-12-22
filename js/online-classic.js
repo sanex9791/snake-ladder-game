@@ -5,9 +5,24 @@
  * Links intentionally have unique endpoints, so one roll can trigger one link.
  */
 const SnakesLadders = (() => {
-  const COLS=10, ROWS=10, FINISH=COLS*ROWS, BOARD_VERSION='10x10-animals-v1';
+  const COLS=10, ROWS=10, FINISH=COLS*ROWS, BOARD_VERSION='10x10-animals-v2', LEGACY_VERSION='10x10-animals-v1';
+  const R=typeof module!=='undefined'&&module.exports?require('./rules.js'):globalThis.SLRules;
   const LADDERS=Object.freeze({3:24,8:31,15:46,28:52,41:63,57:77,69:92,74:95});
   const SNAKES=Object.freeze({17:5,33:12,48:26,61:39,71:50,86:65,98:79});
+  const LEGACY_BOARD=Object.freeze({ladders:LADDERS,snakes:SNAKES});
+  const linksOf=board=>[...Object.entries(board.ladders).map(([from,to])=>({kind:'ladder',from:+from,to})),...Object.entries(board.snakes).map(([from,to])=>({kind:'snake',from:+from,to,type:'cobra'}))];
+  const validLayout=b=>!!b&&typeof b.ladders==='object'&&b.ladders!==null&&!Array.isArray(b.ladders)&&typeof b.snakes==='object'&&b.snakes!==null&&!Array.isArray(b.snakes)&&R.validBoard({links:linksOf(b),specials:[]}).ok;
+  const boardFor=match=>{if(match.boardVersion===LEGACY_VERSION)return LEGACY_BOARD;if(match.boardVersion!==BOARD_VERSION||!match.board)throw Error('Papan room tidak valid.');return match.board;};
+  function generateBoard(rng=Math.random,previous=null){
+    const old=previous&&R.layoutSignature({links:linksOf(previous)});
+    for(let i=0;i<20;i++){
+      const source=R.presetBoard('classic',rng,'medium'),ladders={},snakes={};
+      // Retain the classic online balance of eight ladders and seven snakes.
+      for(const l of source.links){if(l.kind==='ladder')ladders[l.from]=l.to;else if(l.kind==='snake'&&Object.keys(snakes).length<7)snakes[l.from]=l.to;}
+      const b={ladders,snakes};if(validLayout(b)&&R.layoutSignature({links:linksOf(b)})!==old)return b;
+    }
+    throw Error('Papan baru belum berhasil diacak. Silakan coba lagi.');
+  }
   const ANIMALS=Object.freeze({
     cat:{icon:'🐱',name:'Kucing'},dog:{icon:'🐶',name:'Anjing'},
     rabbit:{icon:'🐰',name:'Kelinci'},panda:{icon:'🐼',name:'Panda'},
@@ -22,9 +37,9 @@ const SnakesLadders = (() => {
     pvc: [{name:'Pemain 1',ai:false},{name:'Komputer',ai:true}],
     cvc: [{name:'Komputer 1',ai:true},{name:'Komputer 2',ai:true}]
   });
-  function createMatch(mode='pvp') {
+  function createMatch(mode='pvp',rng=Math.random,previous=null) {
     if (!Object.hasOwn(MODES, mode)) throw new RangeError('Mode tidak valid');
-    return {mode,boardVersion:BOARD_VERSION, players:MODES[mode].map(p=>({...p,position:0,animal:null})), turn:0, winner:null, history:[], rolls:0};
+    return {mode,boardVersion:BOARD_VERSION,board:generateBoard(rng,previous), players:MODES[mode].map(p=>({...p,position:0,animal:null})), turn:0, winner:null, history:[], rolls:0};
   }
   function gridPosition(number) {
     if (!Number.isInteger(number)||number<1||number>FINISH) throw new RangeError('Kotak tidak valid');
@@ -34,18 +49,18 @@ const SnakesLadders = (() => {
   function rollDice(random=Math.random) {
     return Math.min(6, Math.max(1, Math.floor(random()*6)+1));
   }
-  function planMove(position,dice) {
+  function planMove(position,dice,board=LEGACY_BOARD) {
     if (!Number.isInteger(dice)||dice<1||dice>6||!Number.isInteger(position)||position<0||position>=FINISH) throw new RangeError('Langkah tidak valid');
     const landing=position+dice;
     if(landing>FINISH) return {from:position,dice,path:[],landing:position,to:position,kind:'overshoot'};
     const path=Array.from({length:dice},(_,i)=>position+i+1);
-    const ladder=LADDERS[landing], snake=SNAKES[landing];
+    const ladder=board.ladders[landing], snake=board.snakes[landing];
     return {from:position,dice,path,landing,to:ladder??snake??landing,kind:ladder?'ladder':snake?'snake':landing===FINISH?'win':'normal'};
   }
   function applyRoll(match,dice) {
     if(match.winner!==null) throw new Error('Permainan telah berakhir');
     const player=match.turn;
-    const movement=planMove(match.players[player].position,dice);
+    const movement=planMove(match.players[player].position,dice,boardFor(match));
     match.players[player].position=movement.to;
     match.rolls++;
     const entry={...movement,player,number:match.rolls};
@@ -54,13 +69,13 @@ const SnakesLadders = (() => {
     else match.turn=1-player;
     return entry;
   }
-  return {COLS,ROWS,FINISH,BOARD_VERSION,ANIMALS,validAnimal,LADDERS,SNAKES,MODES,createMatch,gridPosition,rollDice,planMove,applyRoll};
+  return {COLS,ROWS,FINISH,BOARD_VERSION,LEGACY_VERSION,ANIMALS,validAnimal,LADDERS,SNAKES,LEGACY_BOARD,boardFor,validLayout,generateBoard,MODES,createMatch,gridPosition,rollDice,planMove,applyRoll};
 })();
 if(typeof module!=='undefined' && module.exports) module.exports=SnakesLadders;
 
 if(typeof document!=='undefined') {
   (() => {
-    const {COLS,ROWS,FINISH,BOARD_VERSION,ANIMALS,validAnimal,LADDERS,SNAKES,createMatch,gridPosition,rollDice,planMove,applyRoll}=SnakesLadders;
+    const {COLS,ROWS,FINISH,BOARD_VERSION,ANIMALS,validAnimal,boardFor,createMatch,gridPosition,rollDice,planMove,applyRoll}=SnakesLadders;
     const $=id=>document.getElementById(id);
     const SPEEDS={slow:{step:400,roll:1100,link:1200,ai:1100},normal:{step:225,roll:750,link:800,ai:700},fast:{step:90,roll:360,link:400,ai:220}};
     let preferences={sound:true,speed:'normal'};
@@ -123,6 +138,8 @@ if(typeof document!=='undefined') {
       return {x:col*100+50,y:row*100+53};
     }
     function boardCells(){
+      const {ladders:LADDERS,snakes:SNAKES}=boardFor(match);
+      $('cells').replaceChildren();
       const frag=document.createDocumentFragment();
       const byCoordinate=Array(FINISH);
       for(let n=1;n<=FINISH;n++){
@@ -186,7 +203,8 @@ if(typeof document!=='undefined') {
     function drawBoard(){
       const canvas=$('board-art'),ctx=canvas.getContext('2d');
       if(!ctx)return;
-      ctx.clearRect(0,0,ART_W,ART_H);
+      ctx.clearRect(0,0,ART_W,ART_H);snakeArt.clear();
+      const {ladders:LADDERS,snakes:SNAKES}=boardFor(match);
       Object.entries(SNAKES).forEach(([from,to],index)=>drawSnake(ctx,+from,to,index));
       Object.entries(LADDERS).forEach(([from,to])=>drawLadder(ctx,+from,to));
       Object.keys(SNAKES).forEach((from,index)=>drawSnakeHead(ctx,+from,index));
@@ -330,7 +348,7 @@ if(typeof document!=='undefined') {
       $('board-message').textContent=activeMessage;
       const from=center(move.landing),to=center(move.to),pts=snakeArt.get(move.landing),steps=16;
       if(move.kind==='snake'&&pts){
-        const type=snakeTypes[Object.keys(SNAKES).indexOf(String(move.landing))%snakeTypes.length],reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const type=snakeTypes[Object.keys(boardFor(match).snakes).indexOf(String(move.landing))%snakeTypes.length],reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         if(!reduced){
           const factor=preferences.speed==='fast'?.30:preferences.speed==='slow'?1.25:1;
           const player=match.players[index];
@@ -370,7 +388,7 @@ if(typeof document!=='undefined') {
       }
       $('dice').classList.remove('rolling');
       renderDice(result);$('dice-result').textContent='Hasil dadu: '+result;
-      const move=planMove(player.position,result);
+      const move=planMove(player.position,result,boardFor(match));
       if(move.kind==='overshoot'){
         activeMessage=player.name+' perlu angka tepat untuk mencapai 100. Bidak tetap di '+move.from+'.';
         $('board-message').textContent=activeMessage;
@@ -410,7 +428,7 @@ if(typeof document!=='undefined') {
     }
     function restart(mode){
       generation++;clearTimeout(aiTimer);aiTimer=null;haltSound();clearConfetti();
-      match=createMatch(mode);localReady=false;localAnimals=[null,null];displayPositions=[0,0];busy=false;paused=false;
+      match=createMatch(mode,Math.random,boardFor(match));activeSnake=null;boardCells();drawBoard();localReady=false;localAnimals=[null,null];displayPositions=[0,0];busy=false;paused=false;
       $('dice').classList.remove('rolling');renderDice(1);$('dice').setAttribute('aria-label','Dadu belum dilempar');$('dice-result').textContent='Lempar untuk mulai';
       $('history-list').replaceChildren();$('history-empty').hidden=false;$('history-count').textContent='0 lemparan';
       for(let i=0;i<2;i++){$('token-'+i).classList.remove('teleport');moveToken(i,0,false);}
@@ -497,7 +515,9 @@ if(typeof document!=='undefined') {
         if(entry.kind==='ladder'||entry.kind==='snake'){if(!await animateLink(entry.player,entry,version))return;}
       }
       if(version!==generation)return;
+      const layoutChanged=JSON.stringify(boardFor(match))!==JSON.stringify(boardFor(state.match));
       roomState=state;match=state.match;busy=false;
+      if(layoutChanged){activeSnake=null;boardCells();drawBoard();}
       if(!previous||state.revision!==previous.revision)roomLastActivity=Date.now();
       match.players.forEach((p,i)=>moveToken(i,p.position,false));syncHistory();
       if(!previous||previous.revision!==state.revision)focusPlayer(entry?.player??state.match.turn);

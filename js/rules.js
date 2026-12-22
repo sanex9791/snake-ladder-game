@@ -46,7 +46,13 @@ function makeBoard(preset='classic',rng=Math.random,difficulty='medium',extra=fa
  }
  throw Error('Papan tidak dapat dibuat. Silakan ulangi.');
 }
-const presetBoard=(name,rng,difficulty,extra=false)=>makeBoard(name,name==='random'?rng:seeded(({relax:791,classic:663,extreme:442}[name]||663)+(extra?51:0)),difficulty,extra);
+// All standard presets select fresh positions; preset only controls density/difficulty.
+const layoutSignature=board=>JSON.stringify((board?.links||[]).filter(l=>l.kind==='snake'||l.kind==='ladder').map(l=>[l.kind,l.from,l.to]).sort((a,b)=>a[1]-b[1]));
+function presetBoard(name,rng=Math.random,difficulty='medium',extra=false,previous=null){
+ const old=previous&&layoutSignature(previous);
+ for(let i=0;i<20;i++){const board=makeBoard(name,rng,difficulty,extra);if(layoutSignature(board)!==old)return board;}
+ throw Error('Papan baru belum berhasil diacak. Silakan coba lagi.');
+}
 function entry(s,text,kind='info',data={}){s.history.push({round:s.round,kind,text,...data});if(s.history.length>350)s.history.shift();}
 function stats(){return {turns:0,snakes:0,ladders:0,abilities:0,portal:0,collisions:0,shields:0};}
 function createGame(options,players,board,rng=Math.random){
@@ -143,6 +149,6 @@ function resolve(s,rng=Math.random){
 }
 function achieved(s){const p=s.players[s.winner];if(!p)return [];return [p.stats.snakes===0?'Menang tanpa terkena ular':null,p.stats.ladders>=3?'Pendaki ulung':null,p.stats.abilities>=3?'Ahli strategi':null,p.stats.turns<=15?'Kemenangan cepat':null,p.stats.shields>=1?'Selamat dari gigitan':null].filter(Boolean);}
 function passedLevel(s,level){if(s.winner!==0)return false;const l=C.LEVELS[level-1];if(!l)return false;const key=l[3],v=l[4];return !key||(key==='ladders'||key==='abilities'?s.players[0].stats[key]>=v:s.players[0].stats[key]<=v);}
-const R={clone,rnd,grid,cap,seeded,shuffle,validBoard,makeBoard,presetBoard,createGame,preview,roll,choose,ability,cost,resolve,event,achieved,passedLevel,pathFor,entry};
+const R={clone,rnd,grid,cap,seeded,shuffle,validBoard,makeBoard,presetBoard,layoutSignature,createGame,preview,roll,choose,ability,cost,resolve,event,achieved,passedLevel,pathFor,entry};
 root.SLRules=R;if(typeof module!=='undefined')module.exports=R;
 })(typeof globalThis!=='undefined'?globalThis:this);
