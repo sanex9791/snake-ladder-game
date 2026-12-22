@@ -17,18 +17,38 @@ function artFor(art,board,strategy,id='main'){
    const rungs=Math.max(3,Math.floor(len/35));for(let i=0;i<=rungs;i++){const t=i/rungs,x=a.x+dx*t,y=a.y+dy*t;line(x-14*nx,y-14*ny,x+14*nx,y+14*ny,7,'#805127');line(x-14*nx,y-14*ny,x+14*nx,y+14*ny,4,'#ffdc9c');}art.append(g);continue;
   }
   const type=l.type||'viper',col=C.TYPES[type][1],pts=snakePoints(l.from,l.to),g=svg('g',{class:'snake-shape',id:id+'-snake-'+l.from}),gradId=id+'-grad-'+l.from;
-  const gradient=svg('linearGradient',{id:gradId,x1:'0%',y1:'0%',x2:'100%',y2:'100%'},[svg('stop',{offset:'0%','stop-color':col}),svg('stop',{offset:'45%','stop-color':'#f5e4ae'}),svg('stop',{offset:'56%','stop-color':col}),svg('stop',{offset:'100%','stop-color':col})]);defs.append(gradient);
+  // The taper follows the rule-engine's exact route. Two colored surfaces and
+  // staggered scale highlights evoke the glossy, cream-bellied reference.
+  const palette={cobra:['#4a2b80','#9f70dc','#d5b4ff'],python:['#97511d','#eba63b','#ffe0a3'],krait:['#202632','#626f8a','#bfc8d4'],viper:['#185b20','#6cc636','#d4f38d']}[type];
+  const gradient=svg('linearGradient',{id:gradId,x1:'0%',y1:'0%',x2:'100%',y2:'100%'},[
+   svg('stop',{offset:'0%','stop-color':palette[0]}),svg('stop',{offset:'25%','stop-color':palette[1]}),svg('stop',{offset:'50%','stop-color':col}),svg('stop',{offset:'75%','stop-color':palette[1]}),svg('stop',{offset:'100%','stop-color':palette[0]})]);defs.append(gradient);
   const normals=pts.map((p,i)=>{const prev=pts[Math.max(0,i-1)],next=pts[Math.min(80,i+1)],x=next.x-prev.x,y=next.y-prev.y,n=Math.hypot(x,y)||1;return {x:-y/n,y:x/n};});
-  const width=i=>(type==='python'?21:17)*(1-i/80)**.8+1;
-  const edges=pts.map((p,i)=>[p.x+normals[i].x*width(i),p.y+normals[i].y*width(i)]).concat(pts.map((p,i)=>[p.x-normals[i].x*width(i),p.y-normals[i].y*width(i)]).reverse());
-  const shape='M'+edges.map((p,i)=>(i?'L':'')+p.join(',')).join(' ')+'Z';
-  g.append(svg('path',{d:shape,fill:'#193326',opacity:'.25',transform:'translate(3 5)'}),svg('path',{d:shape,fill:'url(#'+gradId+')',stroke:'#273b31','stroke-width':3,opacity:'.91'}));
-  for(let i=8;i<72;i+=6){const p=pts[i],n=normals[i],w=width(i)*.66;
-   if(type==='krait')g.append(svg('line',{x1:p.x-n.x*w,y1:p.y-n.y*w,x2:p.x+n.x*w,y2:p.y+n.y*w,stroke:'#fff8e4','stroke-width':Math.max(2,w*.65),'stroke-linecap':'round',opacity:'.85'}));
-   else {g.append(svg('ellipse',{cx:p.x,cy:p.y,rx:Math.max(1,w*.45),ry:Math.max(1,w*.35),fill:type==='python'?'#80502d':'#224f3b',opacity:'.5'}));g.append(svg('circle',{cx:p.x-n.x*w*.5,cy:p.y-n.y*w*.5,r:Math.max(1,w*.25),fill:'#fff7d1',opacity:'.5'}));}}
-  // Two independently animated PNG layers.
-  const x=Math.max(0,Math.min(920,a.x-48)),y=Math.max(0,Math.min(943,a.y-38));
-  const head=svg('g',{class:'snake-head'},[svg('image',{href:'assets/images/'+type+'-jaw.png',x,y,width:90,height:63,class:'snake-jaw'}),svg('image',{href:'assets/images/'+type+'-head.png',x,y,width:90,height:63})]);g.append(head);art.append(g);
+  const width=i=>(type==='python'?23:19)*(1-i/80)**.72+1;
+  const edge=(i,f)=>[pts[i].x+normals[i].x*width(i)*f,pts[i].y+normals[i].y*width(i)*f];
+  const closedPath=coords=>'M'+coords.map(p=>p.join(',')).join(' L')+' Z';
+  const shape=closedPath(pts.map((_,i)=>edge(i,1)).concat(pts.map((_,i)=>edge(i,-1)).reverse()));
+  const under=closedPath(pts.map((_,i)=>edge(i,1)).concat(pts.map((_,i)=>edge(i,.40)).reverse()));
+  g.append(svg('path',{d:shape,fill:'#172b1d',opacity:'.24',transform:'translate(3 5)'}),svg('path',{d:shape,fill:'url(#'+gradId+')',stroke:palette[0],'stroke-width':2.2,'stroke-linejoin':'round'}),svg('path',{d:under,fill:'#f4df9f',opacity:'.95'}));
+  const distances=[0];for(let i=1;i<pts.length;i++)distances.push(distances[i-1]+Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y));
+  let last=-100;
+  for(let i=4;i<76;i++){
+   const p=pts[i],n=normals[i],w=width(i),gap=Math.max(8,w*.58);if(distances[i]-last<gap)continue;last=distances[i];
+   const t={x:n.y,y:-n.x},a=edge(i,.42),b=edge(i,.96);
+   g.append(svg('path',{d:'M'+a.join(' ')+' Q'+(b[0]-t.x*w*.32)+' '+(b[1]-t.y*w*.32)+' '+b.join(' '),fill:'none',stroke:'#af985a','stroke-width':Math.max(.6,w*.075),opacity:'.85'}));
+   if(type==='krait'&&i%3!==0){g.append(svg('line',{x1:p.x-n.x*w*.82,y1:p.y-n.y*w*.82,x2:p.x+n.x*w*.36,y2:p.y+n.y*w*.36,stroke:'#f9f2d9','stroke-width':Math.max(1,w*.38),'stroke-linecap':'round',opacity:'.78'}));}
+   else for(const f of [-.65,-.12]){
+    const [x,y]=edge(i,f),r=Math.max(1,w*.27);
+    const d='M'+(x-t.x*r)+' '+(y-t.y*r)+' Q'+(x+n.x*r*.78)+' '+(y+n.y*r*.78)+' '+(x+t.x*r)+' '+(y+t.y*r)+' Q'+(x-n.x*r*.78)+' '+(y-n.y*r*.78)+' '+(x-t.x*r)+' '+(y-t.y*r)+' Z';
+    g.append(svg('path',{d,stroke:palette[0],'stroke-width':Math.max(.5,r*.16),fill:palette[2],'fill-opacity':f<-.3?'.36':'.17'}));
+   }
+  }
+  // Two transparent PNG expressions, using the same bounding box throughout
+  // the bite to avoid shifting the observed head square.
+  const size=103,x=Math.max(0,Math.min(1000-size,a.x-size/2)),y=Math.max(0,Math.min(1000-size,a.y-size*.68));
+  const head=svg('g',{class:'snake-head'},[
+   svg('image',{href:'assets/images/'+type+'-head.png',x,y,width:size,height:size,class:'snake-mouth-closed'}),
+   svg('image',{href:'assets/images/'+type+'-bite.png',x,y,width:size,height:size,class:'snake-mouth-open'})]);
+  g.append(head);art.append(g);
  }
 }
 function makeGrid(container,board,strategy,interactive=true){

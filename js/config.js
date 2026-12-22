@@ -4,7 +4,7 @@ const C={VERSION:3,SIZE:100,ANIMALS:{cat:['🐱','Kucing'],dog:['🐶','Anjing']
  COLORS:['#3c7dec','#ea8b36','#ad5ad9','#19a977','#dc406b','#d5a920'],SHAPES:['circle','diamond','square','hex'],
  CHARACTERS:{guardian:['Penjaga','Menahan satu gigitan'],collector:['Pengumpul','Mulai +3 energi'],designer:['Perancang','Atur Dadu gratis sekali'],explorer:['Penjelajah','Kotak energi +3']},
  ABILITIES:{reroll:['Lempar Ulang',1,'Lempar ulang dadu'],adjust:['Atur Dadu',2,'Ubah dadu ±1'],push:['Dorong',2,'Lawan mundur 3'],shield:['Perisai',3,'Tahan satu gigitan']},
- TYPES:{cobra:['Kobra','#7049af','−1 energi'],python:['Sanca','#d88a35','Satu dadu giliran berikutnya'],krait:['Weling','#3d4657','Dadu −1 selama 2 giliran'],viper:['Viper hijau','#4da64d','Tanpa energi awal 2 giliran']},
+ TYPES:{cobra:['Kobra','#7049af','−1 energi'],python:['Sanca','#d88a35','Satu dadu giliran berikutnya'],krait:['Weling','#3d4657','Dadu −1 selama 2 giliran'],viper:['Viper hijau','#69b938','Tanpa energi awal 2 giliran']},
  SPECIAL:{energy:['⚡','Energi','+2 energi'],trap:['⚠','Jebakan','Lewati giliran berikutnya'],portal:['✦','Portal','Pindah satu arah'],checkpoint:['⚑','Checkpoint','Batas mundur']},
  THEMES:{forest:['Hutan','🌿'],space:['Luar Angkasa','✦'],ocean:['Bawah Laut','🌊'],batik:['Nusantara','◆']},
  PRESETS:{relax:['Santai',5,9,4],classic:['Klasik',8,8,0],extreme:['Ekstrem',12,6,9],random:['Acak',8,8,6]},

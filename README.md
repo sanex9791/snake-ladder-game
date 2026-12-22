@@ -26,7 +26,7 @@ Room memakai Vercel Function dan Vercel Blob private; variabel `BLOB_READ_WRITE_
 
 ## Struktur
 - `index.html`, `css/style.css`, `js/{config,rules,ai,audio,ui,game}.js`: game lokal.
-- `assets/images/`: kepala dan rahang 4 jenis ular PNG transparan dan ikon PWA orisinal; referensi kepala ular belum disertakan, sehingga menggunakan ilustrasi buatan sendiri. `scripts/make-snake-assets.py` meregenerasi aset (Pillow).
+- `assets/images/`: delapan sprite PNG transparan 192 × 192 dari referensi ular kartun 3D yang dikirim pengguna (kobra, sanca, weling, viper; mulut tertutup/terbuka), plus ikon PWA. `scripts/slice-snake-atlas.sh` mengekstrak sprite dari atlas referensi dengan ImageMagick. Badan mengikuti rute kotak dengan sisik dan perut krem; sprite dipakai pada lokal dan Multiplayer Online.
 - `online.html`, `css/online.css`, `js/online-classic.js`, `api/room.js`, `lib/`: online klasik.
 - `manifest.json`, `sw.js`: PWA.
 - `tests/`: regresi, simulasi dan browser smoke.

@@ -79,6 +79,16 @@ if(typeof document!=='undefined') {
     let zoomMode='fit', autoFollow=true;
     const onlineMode=()=>roomSession!==null;
     const snakeArt=new Map();
+    // Shared reference-inspired art; room rules and server dice remain untouched.
+    const snakeTypes=['cobra','viper','python','krait'];
+    const snakeSprites=new Map();
+    let activeSnake=null;
+    for(const type of snakeTypes)for(const pose of ['head','bite']){
+      const img=new Image();
+      img.addEventListener('load',()=>drawBoard());
+      img.src='assets/images/'+type+'-'+pose+'.png';
+      snakeSprites.set(type+'-'+pose,img);
+    }
     const modalIds=['settings-dialog','help-dialog','new-dialog','win-dialog','room-dialog'];
     const openModal=()=>modalIds.some(id=>$(id).open);
     const blocked=()=>!onlineMode()&&(paused||openModal());
@@ -170,8 +180,8 @@ if(typeof document!=='undefined') {
       });
     }
     function drawSnake(ctx,from,to,index){
-      const colors=[['#a44b5b','#d86e7b','#f5a9a8'],['#377e68','#61b28e','#b6df9e'],['#a26930','#d9984a','#f9d68e'],['#427b8b','#6eb5c5','#c3e8df'],['#9a527e','#c47db0','#efd0e3'],['#a45544','#dd805f','#f6bf91'],['#487b45','#82aa58','#d6e8a0']];
-      const [edge,fill,highlight]=colors[index%colors.length];
+      const colors=[['#4a2b80','#9f70dc','#d5b4ff'],['#185b20','#69b938','#d4f38d'],['#97511d','#eba63b','#ffe0a3'],['#202632','#626f8a','#bfc8d4']];
+      const type=snakeTypes[index%snakeTypes.length], [edge,fill,highlight]=colors[index%colors.length];
       const pts=snakePoints(from,to,index);snakeArt.set(from,pts);
       const normals=pts.map((p,i)=>{
         const prev=pts[Math.max(0,i-1)],next=pts[Math.min(100,i+1)],dx=next.x-prev.x,dy=next.y-prev.y,length=Math.hypot(dx,dy)||1;
@@ -183,18 +193,30 @@ if(typeof document!=='undefined') {
       pts.forEach((p,i)=>{let w=width(i);const x=p.x+normals[i].x*w,y=p.y+normals[i].y*w;i?ctx.lineTo(x,y):ctx.moveTo(x,y);});
       for(let i=100;i>=0;i--){const p=pts[i],w=width(i);ctx.lineTo(p.x-normals[i].x*w,p.y-normals[i].y*w);}
       ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=edge;ctx.stroke();
-      // Subtle decorative scales follow the curved body, avoiding the head and tail.
-      for(let i=11;i<92;i+=7){
-        const p=pts[i],n=normals[i],r=width(i)*.56;
-        line(ctx,p.x-n.x*r,p.y-n.y*r,p.x+n.x*r,p.y+n.y*r,Math.max(2,r*.38),highlight);
+      // Cream underside with ribs follows the original body path.
+      ctx.beginPath();
+      pts.forEach((p,i)=>{const w=width(i);const x=p.x+normals[i].x*w,y=p.y+normals[i].y*w;i?ctx.lineTo(x,y):ctx.moveTo(x,y);});
+      for(let i=100;i>=0;i--){const p=pts[i],w=width(i)*.40;ctx.lineTo(p.x+normals[i].x*w,p.y+normals[i].y*w);}
+      ctx.closePath();ctx.fillStyle='#f4df9f';ctx.fill();
+      let last=-100,distance=0;
+      for(let i=1;i<96;i++){
+        const p=pts[i],n=normals[i],r=width(i);
+        distance+=Math.hypot(p.x-pts[i-1].x,p.y-pts[i-1].y);
+        if(distance-last<Math.max(8,r*.58)||i<6)continue;last=distance;
+        line(ctx,p.x+n.x*r*.42,p.y+n.y*r*.42,p.x+n.x*r*.98,p.y+n.y*r*.98,Math.max(.7,r*.075),'#b39b60');
+        if(type==='krait'){line(ctx,p.x-n.x*r*.85,p.y-n.y*r*.85,p.x+n.x*r*.3,p.y+n.y*r*.3,Math.max(1,r*.35),'#f3edd8');}
+        else for(const f of [-.65,-.12]){
+          const x=p.x+n.x*r*f,y=p.y+n.y*r*f;
+          ctx.beginPath();ctx.ellipse(x,y,Math.max(1,r*.24),Math.max(1,r*.18),Math.atan2(n.x,-n.y),0,Math.PI*2);ctx.fillStyle=highlight;ctx.globalAlpha=.4;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=edge;ctx.lineWidth=.7;ctx.stroke();
+        }
       }
-      const head=pts[0],next=pts[4],angle=Math.atan2(next.y-head.y,next.x-head.x)+Math.PI;
-      ctx.translate(head.x,head.y);ctx.rotate(angle);
-      line(ctx,19,0,29,0,2.5,'#a54355');line(ctx,29,0,34,-4,2.3,'#a54355');line(ctx,29,0,34,4,2.3,'#a54355');
-      ctx.beginPath();ctx.ellipse(2,0,20,18,0,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=edge;ctx.lineWidth=3;ctx.stroke();
-      for(const side of [-1,1]){
-        ctx.beginPath();ctx.arc(7,side*8,5.4,0,Math.PI*2);ctx.fillStyle='#fff9e4';ctx.fill();
-        ctx.beginPath();ctx.arc(9,side*8,2.4,0,Math.PI*2);ctx.fillStyle='#19382d';ctx.fill();
+      const head=pts[0],size=103,x=Math.max(0,Math.min(ART_W-size,head.x-size/2)),y=Math.max(0,Math.min(ART_H-size,head.y-size*.68));
+      const pose=activeSnake?.from===from&&activeSnake.version===generation?'bite':'head';
+      const img=snakeSprites.get(type+'-'+pose);
+      if(img?.complete&&img.naturalWidth){ctx.drawImage(img,x,y,size,size);}
+      else{
+        ctx.beginPath();ctx.ellipse(head.x,head.y,20,18,0,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=edge;ctx.lineWidth=3;ctx.stroke();
+        for(const side of [-1,1]){ctx.beginPath();ctx.arc(head.x+side*8,head.y-4,5.4,0,Math.PI*2);ctx.fillStyle='#fff9e4';ctx.fill();ctx.beginPath();ctx.arc(head.x+side*8+2,head.y-4,2.4,0,Math.PI*2);ctx.fillStyle='#19382d';ctx.fill();}
       }
       ctx.restore();
     }
@@ -343,13 +365,19 @@ if(typeof document!=='undefined') {
       activeMessage=match.players[index].name+(move.kind==='ladder'?' naik tangga':' terkena ular')+' dari '+move.landing+' ke '+move.to+'!';
       $('board-message').textContent=activeMessage;
       const from=center(move.landing),to=center(move.to),pts=snakeArt.get(move.landing),steps=16;
+      const snake=move.kind==='snake';
+      if(snake){activeSnake={from:move.landing,version};drawBoard();}
       token.style.transition='none';
       for(let i=1;i<=steps;i++){
-        if(!await waitActive(timings().link/steps,version))return false;
+        if(!await waitActive(timings().link/steps,version)){
+          if(activeSnake?.version===version){activeSnake=null;drawBoard();}
+          return false;
+        }
         const t=i/steps;
         const p=move.kind==='snake'&&pts?pts[Math.round(t*100)]:{x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t};
         token.style.left=(p.x+(index===0?-17:17))/ART_W*100+'%';token.style.top=(p.y+15)/ART_H*100+'%';focusPoint(p);
       }
+      if(snake&&activeSnake?.version===version){activeSnake=null;drawBoard();}
       moveToken(index,move.to,false);token.classList.remove('teleport');
       return true;
     }
