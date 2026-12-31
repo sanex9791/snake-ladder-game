@@ -36,9 +36,9 @@
     </div>
   </section>
   <section class="online-banner" id="online-banner">
-    <div><strong id="online-title">Main bersama teman dari mana saja</strong><p id="online-status">Buat room atau gabung dengan kode undangan.</p></div>
+    <div><strong id="online-title">Main bersama teman dari mana saja</strong><p id="online-status">Buat ruang atau gabung dengan kode undangan.</p></div>
     <div class="online-actions" id="lobby-actions"><button type="button" id="create-room" class="room-primary">+ Buat ruang</button><button type="button" id="join-room" class="secondary-button">Gabung ruang</button></div>
-    <div class="online-actions" id="room-actions" hidden><button type="button" id="copy-code" class="room-code" title="Salin kode room"><small>KODE ROOM</small><strong id="room-code"></strong></button><button type="button" id="copy-invite" class="room-primary">Salin undangan</button><button type="button" id="sync-room" class="secondary-button">Sinkronkan</button><button type="button" id="leave-room" class="secondary-button">Keluar</button></div>
+    <div class="online-actions" id="room-actions" hidden><button type="button" id="copy-code" class="room-code" title="Salin kode ruang"><small>KODE RUANG</small><strong id="room-code"></strong></button><button type="button" id="copy-invite" class="room-primary">Salin undangan</button><button type="button" id="sync-room" class="secondary-button">Sinkronkan</button><button type="button" id="leave-room" class="secondary-button">Keluar</button></div>
   </section>
   <section class="animal-setup" id="animal-setup" aria-labelledby="animal-heading">
     <div class="animal-setup-header"><div><h2 id="animal-heading">Pilih bidak binatang</h2><p>Pilih satu binatang berbeda untuk masing-masing pemain.</p></div></div>
@@ -58,7 +58,7 @@
         <label for="zoom-select">Zoom</label><select id="zoom-select"><option value="fit" selected>Pas layar</option><option value="small">Ringkas</option><option value="normal">Normal</option><option value="large">Besar</option></select>
         <button class="secondary-button" id="find-player-0" type="button" aria-label="Lihat posisi pemain 1"><span class="mini-token token-a">1</span></button>
         <button class="secondary-button" id="find-player-1" type="button" aria-label="Lihat posisi pemain 2"><span class="mini-token token-b">2</span></button>
-        <button class="secondary-button" id="find-finish" type="button" aria-label="Lihat kotak finish">★ Finish</button>
+        <button class="secondary-button" id="find-finish" type="button" aria-label="Lihat kotak tujuan">★ Tujuan</button>
         <label class="follow-label"><input type="checkbox" id="follow-token" checked> Ikuti bidak</label>
       </div>
       <div class="board-frame" id="board-viewport" tabindex="0" aria-label="Papan dapat digulir ke atas, bawah, kiri dan kanan">
@@ -70,7 +70,7 @@
       </div>
       <div class="board-footer">
         <div class="start-dock"><span class="start-label">MULAI</span><span id="start-0" class="mini-token token-a">1</span><span id="start-1" class="mini-token token-b">2</span><span id="start-empty" hidden>Semua di papan</span></div>
-        <div class="legend"><span><i class="ladder-key"></i> Tangga</span><span><i class="snake-key"></i> Ular</span><span><i class="finish-key">★</i> Finish</span></div>
+        <div class="legend"><span><i class="ladder-key"></i> Tangga</span><span><i class="snake-key"></i> Ular</span><span><i class="finish-key">★</i> Tujuan</span></div>
       </div>
       <div class="board-message" id="board-message" role="status" aria-live="polite">Pemain 1 mendapat giliran pertama. Lempar dadu untuk mulai!</div>
     </section>
@@ -126,16 +126,16 @@
   <button class="primary-modal" type="button" id="win-new">Main lagi</button><button class="secondary-button" data-close="win-dialog" type="button">Lihat papan</button>
 </dialog>
 <dialog id="room-dialog" class="modal" aria-labelledby="room-dialog-title">
-  <div class="modal-header"><h2 id="room-dialog-title">Buat ruang</h2><button class="close-button" type="button" data-close="room-dialog" aria-label="Tutup room">×</button></div>
+  <div class="modal-header"><h2 id="room-dialog-title">Buat ruang</h2><button class="close-button" type="button" data-close="room-dialog" aria-label="Tutup ruang">×</button></div>
   <div class="room-tabs"><button class="secondary-button" type="button" id="tab-create">Buat ruang</button><button class="secondary-button" type="button" id="tab-join">Gabung ruang</button></div>
   <form id="room-form">
     <label class="modal-label" for="room-name">Nama pemain</label><input id="room-name" maxlength="24" autocomplete="nickname" placeholder="Nama Anda" />
-    <div id="room-code-field" hidden><label class="modal-label" for="room-input">Kode room</label><input id="room-input" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="8 karakter" /></div>
+    <div id="room-code-field" hidden><label class="modal-label" for="room-input">Kode ruang</label><input id="room-input" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="8 karakter" /></div>
     <div class="animal-player-title room-animal-title"><strong>Pilih bidak Anda</strong><span id="room-selected-animal">Belum memilih</span></div>
     <div class="animal-picker" id="room-animal-picker" aria-label="Pilihan bidak binatang"></div>
-    <p id="room-hint">Bagikan kode room ke teman setelah room dibuat.</p>
+    <p id="room-hint">Bagikan kode ruang ke teman setelah ruang dibuat.</p>
     <p id="room-error" class="room-error" role="alert" hidden></p>
-    <button type="submit" class="primary-modal" id="room-submit">Buat room</button>
+    <button type="submit" class="primary-modal" id="room-submit">Buat ruang</button>
   </form>
 </dialog>
 <div id="confetti" aria-hidden="true"></div>
