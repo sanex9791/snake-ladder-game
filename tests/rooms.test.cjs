@@ -5,16 +5,16 @@ const {createRoomService,ROOM_LIFETIME}=require('../lib/rooms.cjs');
 const {BOARD_VERSION,LEGACY_VERSION,FINISH,LEGACY_BOARD,validLayout,planMove}=require('../js/online-classic.js');
 const {createBlobStore}=require('../lib/blob-store.cjs');
 function fixture(rolls=[3,1,6,2]){
-  const map=new Map();let time=10000;
+  const map=new Map();let time=10000,failWrites=0;
   const storage={
     async create(code,room){if(map.has(code))return false;map.set(code,{room:structuredClone(room),etag:0});return true;},
     async read(code){const item=map.get(code);return item?structuredClone(item):null;},
-    async cas(code,etag,room){if(map.get(code)?.etag!==etag)return false;map.set(code,{room:structuredClone(room),etag:etag+1});return true;}
+    async cas(code,etag,room){if(failWrites>0){failWrites--;return false;}if(map.get(code)?.etag!==etag)return false;map.set(code,{room:structuredClone(room),etag:etag+1});return true;}
   };
   const service=createRoomService(storage,{dice:()=>rolls.shift()??1,now:()=>time,codeGenerator:()=>'ABCD2345',boardRandom:require('../js/rules').seeded(9816)});
   const dispatch=body=>service.dispatch({boardVersion:BOARD_VERSION,animal:body.action==='create'?'cat':'dog',...body});
   const call=(action,result,revision=result.room.revision)=>dispatch({action,code:result.room.code,token:result.token,revision});
-  return {dispatch,call,map,advance:ms=>time+=ms,async setup(){const host=await dispatch({action:'create',name:'Host'});const guest=await dispatch({action:'join',code:host.room.code,name:'Guest'});return {host,guest};}};
+  return {dispatch,call,map,failNextWrite:()=>failWrites++,advance:ms=>time+=ms,async setup(){const host=await dispatch({action:'create',name:'Host'});const guest=await dispatch({action:'join',code:host.room.code,name:'Guest'});return {host,guest};}};
 }
 test('create room, join two seats, reject third player, never leak token hashes',async()=>{
   const f=fixture(),host=await f.dispatch({action:'create',name:'Host'});
@@ -128,4 +128,11 @@ test('a full online match through create, join, alternating authenticated rolls,
  }
  assert.equal(current.status,'finished');assert.equal(current.match.players[current.match.winner].position,100);assert.equal(current.match.history.length,n);
  console.log('Full room match:',n,'rolls');
+});
+
+test('a transient conditional write conflict safely retries the identical roll, without rerolling or duplicating',async()=>{
+ const f=fixture([3,6]),{host,guest}=await f.setup();f.failNextWrite();
+ const r=await f.call('roll',host,guest.room.revision);
+ assert.equal(r.room.match.rolls,1);assert.equal(r.room.match.history[0].dice,3);assert.equal(r.room.match.turn,1);
+ const next=await f.call('roll',guest,r.room.revision);assert.equal(next.room.match.history[1].dice,6);
 });
