@@ -38,3 +38,17 @@ test('skip or cancellation removes overlay, restores token and head',async()=>{
  const result=await S.attack({...f,cancelled:()=>stop,headVisibility:v=>{visible=v;},wait:async()=>{stop=true;}});
  assert.equal(result,false);assert.equal(f.board.children.length,0);assert.equal(f.token.style.visibility,undefined);assert(visible);
 });
+test('krait uses dark-blue scales and cream bands in the board, canvas and moving bulge',()=>{
+ fixture();const points=S.route(center(91),center(12)),s=S.shape(points,'krait'),p=S.PALETTES.krait;
+ const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
+ assert(rgb(p.back).every(v=>v<100));assert(rgb(p.band).every(v=>v>150));assert(s.bands.length>4);
+ const defs=new El('defs'),body=S.svgBody(points,'krait','krait-test',defs);
+ assert.equal(body.attributes['data-snake-type'],'krait');assert.equal(body.children.filter(c=>c.attributes['data-snake-band']==='true').length,s.bands.length);
+ assert.equal(defs.children[0].children[0].attributes['stop-color'],p.back);
+ assert.equal(S.sprite('krait','bite',S.headBox(points[0])).attributes.href,'assets/images/krait-bite.png');
+ const colors=[],gradient=[];const oldPath=global.Path2D;global.Path2D=class{};
+ const canvas={save(){},restore(){},translate(){},fill(){colors.push(this.fillStyle);},stroke(){},createLinearGradient(){return {addColorStop(_,c){gradient.push(c);}}}};
+ try{S.canvasBody(canvas,points,'krait');}finally{global.Path2D=oldPath;}
+ assert(colors.includes(p.band));assert.equal(gradient[0],p.back);assert(S.bulgeShape(points,'krait',.5).bands.length>0);
+ for(const type of ['cobra','viper','python'])assert.equal(S.shape(points,type).bands.length,0);
+});

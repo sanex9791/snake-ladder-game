@@ -78,3 +78,5 @@
 .token-layer{z-index:2}.board .token,.board.overview .token{width:3.2%;font-size:clamp(7px,2.32cqw,22px);border-width:1px;box-shadow:0 0 0 1px #fff9,0 1px 2px #0005}.board .token.active,.board.overview .token.active{outline:0;box-shadow:0 0 0 1px #fff,0 0 0 2px var(--seat)}.token::after{content:attr(data-seat);position:absolute;right:0;bottom:0;display:grid;place-items:center;min-width:40%;height:40%;border-radius:50%;background:var(--seat);color:white;font-size:clamp(5px,1.1cqw,10px);font-weight:900;line-height:1;box-shadow:0 0 0 1px #fff}
 @media(max-width:700px){.board .cell,.board.overview .cell{font-size:clamp(9px,2.95cqw,14px)}.board .link-marker{font-size:clamp(8px,2.25cqw,11px)}.board .token{font-size:clamp(7px,2.35cqw,16px)}}
 .shortcut-hint{margin:8px 0;font-size:11px;color:var(--muted,#52635d)}
+
+.sound-check{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0}.sound-check button{flex:none;width:auto;min-height:36px;margin:0}.sound-check small{flex:1 1 160px;font-size:12px;line-height:1.45;margin:0}

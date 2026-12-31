@@ -56,3 +56,5 @@ body[data-theme=space] .cell .num{background:#162335;color:#fff}
 .tutorial-mode{display:flex;gap:8px;align-items:center;margin-bottom:8px}
 .shortcut-hint{font-size:.68rem;line-height:1.2;color:var(--muted);margin:5px 0 0}
 .cells:focus-visible,.cell:focus-visible{outline:3px solid #176f54;outline-offset:-3px}
+
+.sound-check{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0}.sound-check button{flex:none;width:auto;min-height:36px;margin:0}.sound-check small{flex:1 1 160px;font-size:12px;line-height:1.45;margin:0}

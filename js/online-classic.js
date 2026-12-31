@@ -87,7 +87,7 @@ if(typeof document!=='undefined') {
     let localReady=false, localAnimals=['cat','panda'], roomAnimal=null;
     let match=createMatch(), busy=false, paused=false, generation=0, aiTimer=null;
     let displayPositions=[0,0], activeMessage='Pilih bidak binatang untuk kedua pemain, lalu mulai permainan.';
-    let audio=null;
+    const S=SLAudio;S.update({sound:preferences.sound,volume:.65,music:false});
     let roomSession=null, roomState=null, roomAction='create', roomPending=false, roomRequest=false, roomTimer=null, roomConnection='', roomActionError='', roomLastActivity=Date.now(), roomPaused=false;
     const ROOM_SESSION_KEY='ular-tangga-online-10x10-animals-v1';
     const ART_W=COLS*100, ART_H=ROWS*100;
@@ -123,16 +123,8 @@ if(typeof document!=='undefined') {
     function saveSettings(){
       try {localStorage.setItem('ular-tangga-settings-v1',JSON.stringify(preferences));} catch {}
     }
-    function sound(name){
-      if(!preferences.sound)return;
-      try{
-        const effect=new Audio('assets/sounds/'+name+'.wav');
-        if(audio){audio.pause();}
-        audio=effect; effect.volume=.6;
-        effect.play().catch(()=>{});
-      }catch{}
-    }
-    function haltSound(){if(audio){audio.pause();audio=null;}}
+    function sound(name){S.effect(name);}
+    function haltSound(){S.haltEffects();}
     function center(number) {
       const {row,col}=gridPosition(number);
       return {x:col*100+50,y:row*100+53};
@@ -608,7 +600,8 @@ if(typeof document!=='undefined') {
       $('help-button').addEventListener('click',()=>showDialog('help-dialog'));
       $('sound-setting').checked=preferences.sound;
       $('speed-setting').value=preferences.speed;
-      $('sound-setting').addEventListener('change',event=>{preferences.sound=event.target.checked;if(!preferences.sound)haltSound();saveSettings();});
+      S.bindGestures(document);S.subscribe(message=>{$('sound-status').textContent=message;});$('sound-test').addEventListener('click',S.testSound);
+      $('sound-setting').addEventListener('change',event=>{preferences.sound=event.target.checked;S.update({sound:preferences.sound});if(preferences.sound)S.unlock();saveSettings();});
       $('speed-setting').addEventListener('change',event=>{if(Object.hasOwn(SPEEDS,event.target.value)){preferences.speed=event.target.value;saveSettings();}});
       document.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',()=>$(button.dataset.close).close()));
       modalIds.forEach(id=>$(id).addEventListener('close',()=>{render();scheduleAI();}));

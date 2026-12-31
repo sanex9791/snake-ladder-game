@@ -155,7 +155,7 @@ function bind(){
  $('cells').addEventListener('focusin',e=>{const b=e.target.closest('[data-square]');if(b)$('board-tooltip').textContent=b.title;});
  $('cells').addEventListener('keydown',e=>{const offsets={ArrowLeft:-1,ArrowRight:1,ArrowUp:-10,ArrowDown:10};if(!(e.key in offsets))return;e.preventDefault();const cells=[...$('cells').children],i=cells.indexOf(e.target);const j=i<0?cells.findIndex(b=>b.dataset.square==='1'):Math.max(0,Math.min(99,i+offsets[e.key]));cells[j]?.focus();});
  document.addEventListener('keydown',e=>{if(!s||$('play').hidden||modalOpen()||e.ctrlKey||e.altKey||e.metaKey||e.repeat||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.target.isContentEditable||busy||paused||s.players[s.turn].ai)return;if(e.code==='Space'){if(/BUTTON|A/.test(e.target.tagName)&&!e.target.closest('#cells'))return;e.preventDefault();if(s.phase==='ready')doRoll();else if(s.selected!==null)doResolve();}else if(s.options.style==='strategy'&&s.phase==='choose'&&(e.key==='1'||e.key==='2')){e.preventDefault();selected(Number(e.key)-1);}});
- document.addEventListener('pointerdown',S.unlock,{once:true});
+ S.bindGestures(document);S.subscribe(message=>{$('sound-status').textContent=message;});$('sound-test').addEventListener('click',S.testSound);
 }
 function initialize(){
  // Old invite links are still supported by the unchanged, separate online version.

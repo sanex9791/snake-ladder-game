@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="css/serpent.css">
   <script src="js/config.js" defer></script>
   <script src="js/rules.js" defer></script>
+  <script src="js/audio.js" defer></script>
   <script src="js/serpent.js" defer></script>
   <script src="js/board-visual.js" defer></script>
   <script src="js/online-classic.js" defer></script>
@@ -105,6 +106,7 @@
 <dialog id="settings-dialog" class="modal" aria-label="Pengaturan">
   <div class="modal-header"><h2>Pengaturan</h2><button class="close-button" type="button" data-close="settings-dialog" aria-label="Tutup pengaturan">×</button></div>
   <div class="setting-row"><div><strong>Efek suara</strong><p>Suara dadu, ular, tangga, dan kemenangan.</p></div><label class="switch"><input id="sound-setting" type="checkbox" aria-label="Aktifkan efek suara"><span></span></label></div>
+  <div class="sound-check"><button type="button" class="primary-modal" id="sound-test">Uji suara</button><small class="modal-note" id="sound-status" role="status"></small></div>
   <div class="setting-row speed-row"><div><strong>Kecepatan animasi</strong><p>Atur tempo pergerakan bidak dan AI.</p></div><select id="speed-setting" aria-label="Kecepatan animasi"><option value="slow">Lambat</option><option value="normal">Normal</option><option value="fast">Cepat</option></select></div>
   <button class="primary-modal" data-close="settings-dialog" type="button">Selesai</button>
 </dialog>

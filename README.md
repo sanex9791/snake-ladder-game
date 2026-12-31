@@ -52,3 +52,6 @@ Santai, Klasik, Ekstrem, Acak dan Petualangan mempertahankan jumlah konektor/pen
 
 ### v3.4 — perbaikan keterbacaan dan alur
 Papan tetap 10 × 10 dan mengambil ruang layar lebih besar; kontrol di samping pada desktop dan di bawah pada ponsel. Nomor dan tujuan memiliki lapisan serta kontras tersendiri. Pion bernomor memakai slot berbeda untuk 2–4 pemain. Menu menyimpan pilihan mode, aturan, jumlah pemain, dan kecepatan; bidak awal otomatis berbeda. Bantuan Klasik/Strategi terpisah, dadu SVG, label antarmuka Indonesia, statistik total menjelaskan bahwa hanya pertandingan selesai yang dihitung. Spasi melempar dadu atau menjalankan langkah; 1/2 memilih dadu Strategi; tombol panah menelusuri papan. Aturan angka 6 tetap tidak memberi giliran tambahan. Pengujian lengkap juga mencakup room hingga kemenangan, sepuluh level Petualangan, tabrakan, kemampuan, efek suara dan penyimpanan papan custom.
+
+### v3.4.3 — warna ular dan audio
+Krait kini berwarna biru tua dengan pita krem sesuai sprite kepala, termasuk animasi tertelan; semua renderer berbagi palet yang sama. Mode lokal dan online memakai mesin audio yang sama, memuat WAV yang sudah ada, dan mencoba kembali aktivasi AudioContext pada interaksi pengguna. Efek sintetis cadangan menjaga permainan lokal/offline. Pengaturan menyediakan Uji suara dan status aktivasi audio.
