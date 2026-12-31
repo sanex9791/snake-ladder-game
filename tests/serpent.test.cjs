@@ -52,3 +52,29 @@ test('krait uses dark-blue scales and cream bands in the board, canvas and movin
  assert(colors.includes(p.band));assert.equal(gradient[0],p.back);assert(S.bulgeShape(points,'krait',.5).bands.length>0);
  for(const type of ['cobra','viper','python'])assert.equal(S.shape(points,type).bands.length,0);
 });
+const clearance=(a,b)=>Math.sqrt(Math.min(...a.flatMap(p=>b.map(q=>(p.x-q.x)**2+(p.y-q.y)**2))));
+test('reported case: cobra 25→4 and cobra 16→2 keep visibly separate paths, still land at their original tails',()=>{
+ const links=[{kind:'snake',from:25,to:4,type:'cobra'},{kind:'snake',from:16,to:2,type:'cobra'},{kind:'ladder',from:17,to:44}];
+ const old=links.slice(0,2).map(l=>S.route(center(l.from),center(l.to),100,l.from%2?1:-1));
+ const routes=S.planRoutes(links,center);
+ assert(clearance(...old)<5,'old routes visually overlap');assert(clearance(routes.get(25),routes.get(16))>45,'fixed paths are separated');
+ for(const l of links.slice(0,2)){const p=routes.get(l.from);assert.deepEqual(p[0],center(l.from));assert.deepEqual(p.at(-1),center(l.to));}
+ assert.deepEqual([...S.planRoutes(links,center)],[...routes]);assert.deepEqual(S.planRoutes(links.slice().reverse(),center).get(25),routes.get(25));
+});
+test('routing reduces closely overlapping snake pairs on random classic and extreme boards for all four species',()=>{
+ let before=0,after=0;const types=new Set();
+ for(let seed=0;seed<16;seed++){
+  const board=R.presetBoard(seed%2?'extreme':'classic',R.seeded(seed*113+47)),links=board.links.filter(l=>l.kind==='snake'),routes=S.planRoutes(board.links,center);
+  const legacy=links.map(l=>S.route(center(l.from),center(l.to),100,l.from%2?1:-1));
+  const fresh=links.map(l=>{types.add(l.type);const p=routes.get(l.from);assert.deepEqual(p[0],center(l.from));assert.deepEqual(p.at(-1),center(l.to));assert(p.every(q=>q.x>=0&&q.x<=1000&&q.y>=0&&q.y<=1000));return p;});
+  for(let i=0;i<links.length;i++)for(let j=0;j<i;j++){if(clearance(legacy[i],legacy[j])<35)before++;if(clearance(fresh[i],fresh[j])<35)after++;}
+ }
+ assert.equal(types.size,4);assert(after<before*.8,'less overlap: '+after+' vs '+before);
+});
+test('normal and animated bodies of each species preserve their own palette, body and tail',async()=>{
+ for(const type of Object.keys(S.PALETTES)){
+  const f=fixture(),s=S.shape(f.points,type),palette=S.PALETTES[type];let phases=0;
+  assert.equal(s.palette,palette);assert(s.widths[0]>s.widths.at(-1));assert.equal(S.sprite(type,'bite',S.headBox(f.points[0])).attributes.href,'assets/images/'+type+'-bite.png');
+  assert(await S.attack({...f,type,notify:()=>phases++,wait:async()=>{}}));assert.equal(phases,6);assert.equal(f.token.style.visibility,undefined);
+ }
+});

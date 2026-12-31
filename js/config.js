@@ -9,7 +9,7 @@ const C={VERSION:3,SIZE:100,ANIMALS:{cat:['🐱','Kucing'],dog:['🐶','Anjing']
  THEMES:{forest:['Hutan','🌿'],space:['Luar Angkasa','✦'],ocean:['Bawah Laut','🌊'],batik:['Nusantara','◆']},
  PRESETS:{relax:['Santai',5,9,4],classic:['Klasik',8,8,0],extreme:['Ekstrem',12,6,9],random:['Acak',8,8,6]},
  LEVELS:[['relax','easy','Menang'],['relax','easy','Menang dan naik 2 tangga','ladders',2],['classic','easy','Menang ≤30 giliran','turns',30],['classic','medium','Menang'],['classic','medium','Menang dan gunakan 3 kemampuan','abilities',3,true],['random','medium','Menang, maksimal 2 gigitan','snakes',2],['extreme','medium','Menang'],['random','hard','Menang dengan peristiwa acak',null,null,true,true],['extreme','hard','Menang ≤35 giliran','turns',35],['extreme','hard','Menang dengan peristiwa acak dan energi awal 3',null,null,true,true,3]],
- DEFAULTS:{theme:'forest',dark:false,sound:true,music:false,volume:.45,musicVolume:.12,speed:'normal',reduce:false,vibrate:true,collision:true,events:true,end:'exact'},
+ DEFAULTS:{theme:'forest',dark:false,sound:true,music:true,volume:.45,musicVolume:.35,speed:'normal',reduce:false,vibrate:true,collision:true,events:true,end:'exact'},
  STATS:{games:0,wins:0,turns:0,snakes:0,ladders:0,abilities:0,achievements:[],level:1}
 };
 root.SLConfig=C;if(typeof module!=='undefined')module.exports=C;

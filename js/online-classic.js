@@ -78,16 +78,18 @@ if(typeof document!=='undefined') {
     const {COLS,ROWS,FINISH,BOARD_VERSION,ANIMALS,validAnimal,boardFor,createMatch,gridPosition,rollDice,planMove,applyRoll}=SnakesLadders;
     const $=id=>document.getElementById(id);
     const SPEEDS={slow:{step:400,roll:1100,link:1200,ai:1100},normal:{step:225,roll:750,link:800,ai:700},fast:{step:90,roll:360,link:400,ai:220}};
-    let preferences={sound:true,speed:'normal'};
+    let preferences={sound:true,music:true,musicVolume:.35,speed:'normal'};
     try {
       const saved=JSON.parse(localStorage.getItem('ular-tangga-settings-v1')||'{}');
       if(typeof saved.sound==='boolean')preferences.sound=saved.sound;
+      if(typeof saved.music==='boolean')preferences.music=saved.music;
+      if(Number.isFinite(saved.musicVolume))preferences.musicVolume=Math.max(0,Math.min(1,saved.musicVolume));
       if(Object.hasOwn(SPEEDS,saved.speed))preferences.speed=saved.speed;
     } catch { /* localStorage can be unavailable for local files / privacy mode. */ }
     let localReady=false, localAnimals=['cat','panda'], roomAnimal=null;
     let match=createMatch(), busy=false, paused=false, generation=0, aiTimer=null;
     let displayPositions=[0,0], activeMessage='Pilih bidak binatang untuk kedua pemain, lalu mulai permainan.';
-    const S=SLAudio;S.update({sound:preferences.sound,volume:.65,music:false});
+    const S=SLAudio;S.update({...preferences,volume:.65});
     let roomSession=null, roomState=null, roomAction='create', roomPending=false, roomRequest=false, roomTimer=null, roomConnection='', roomActionError='', roomLastActivity=Date.now(), roomPaused=false;
     const ROOM_SESSION_KEY='ular-tangga-online-10x10-animals-v1';
     const ART_W=COLS*100, ART_H=ROWS*100;
@@ -178,9 +180,8 @@ if(typeof document!=='undefined') {
       }
       ctx.restore();
     }
-    function snakePoints(from,to,index){return SLSerpent.route(center(from),center(to),100,index%2===0?1:-1);}
-    function drawSnake(ctx,from,to,index){
-      const type=snakeTypes[index%snakeTypes.length],pts=snakePoints(from,to,index);snakeArt.set(from,pts);
+    function drawSnake(ctx,from,to,index,routes){
+      const type=snakeTypes[index%snakeTypes.length],pts=routes.get(from);snakeArt.set(from,pts);
       SLSerpent.canvasBody(ctx,pts,type);
     }
     function drawSnakeHead(ctx,from,index){
@@ -197,7 +198,9 @@ if(typeof document!=='undefined') {
       if(!ctx)return;
       ctx.clearRect(0,0,ART_W,ART_H);snakeArt.clear();
       const {ladders:LADDERS,snakes:SNAKES}=boardFor(match);
-      Object.entries(SNAKES).forEach(([from,to],index)=>drawSnake(ctx,+from,to,index));
+      const links=[...Object.entries(SNAKES).map(([from,to],i)=>({kind:'snake',from:+from,to,type:snakeTypes[i%snakeTypes.length]})),...Object.entries(LADDERS).map(([from,to])=>({kind:'ladder',from:+from,to}))];
+      const routes=SLSerpent.planRoutes(links,center);
+      Object.entries(SNAKES).forEach(([from,to],index)=>drawSnake(ctx,+from,to,index,routes));
       Object.entries(LADDERS).forEach(([from,to])=>drawLadder(ctx,+from,to));
       Object.keys(SNAKES).forEach((from,index)=>drawSnakeHead(ctx,+from,index));
     }
@@ -599,9 +602,12 @@ if(typeof document!=='undefined') {
       $('settings-button').addEventListener('click',()=>showDialog('settings-dialog'));
       $('help-button').addEventListener('click',()=>showDialog('help-dialog'));
       $('sound-setting').checked=preferences.sound;
+      $('music-setting').checked=preferences.music;$('music-volume').value=preferences.musicVolume;
       $('speed-setting').value=preferences.speed;
-      S.bindGestures(document);S.subscribe(message=>{$('sound-status').textContent=message;});$('sound-test').addEventListener('click',S.testSound);
-      $('sound-setting').addEventListener('change',event=>{preferences.sound=event.target.checked;S.update({sound:preferences.sound});if(preferences.sound)S.unlock();saveSettings();});
+      S.bindGestures(document);S.subscribe(message=>{$('sound-status').textContent=message;});S.subscribeMusic(message=>{$('music-status').textContent=message;});$('sound-test').addEventListener('click',S.testSound);
+      $('sound-setting').addEventListener('change',event=>{preferences.sound=event.target.checked;S.update({sound:preferences.sound});if(preferences.sound)S.unlock(true);saveSettings();});
+      $('music-setting').addEventListener('change',event=>{preferences.music=event.target.checked;S.update({music:preferences.music});if(preferences.music)S.unlock(true);saveSettings();});
+      $('music-volume').addEventListener('input',event=>{preferences.musicVolume=Number(event.target.value);S.update({musicVolume:preferences.musicVolume});saveSettings();});
       $('speed-setting').addEventListener('change',event=>{if(Object.hasOwn(SPEEDS,event.target.value)){preferences.speed=event.target.value;saveSettings();}});
       document.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',()=>$(button.dataset.close).close()));
       modalIds.forEach(id=>$(id).addEventListener('close',()=>{render();scheduleAI();}));

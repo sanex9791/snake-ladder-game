@@ -29,3 +29,9 @@ test('destination cell highlight and keyboard focus cannot cover connector art',
  assert.match(rule('#board-art'),/z-index:1/);assert.match(rule('.cell .num'),/z-index:3/);assert.match(rule('.pieces'),/z-index:2\s*$/);
  const online=fs.readFileSync(path.join(root,'css/online.css'),'utf8');assert.match(online,/#board-art\{z-index:1\}/);assert.doesNotMatch(online,/\.cell(?:\.target|:focus-visible)\s*\{[^}]*z-index/);
 });
+test('the original game soundtrack is present and service-worker cached for music offline',()=>{
+ const track=fs.readFileSync(path.join(root,'assets/sounds/jungle-adventure.mp3'));
+ assert(track.length>200000&&track.length<500000);
+ assert(track.subarray(0,3).toString()==='ID3'||(track[0]===0xff&&(track[1]&0xe0)===0xe0));
+ const sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');assert.match(sw,/jungle-adventure\.mp3/);assert.match(sw,/status:206/);
+});

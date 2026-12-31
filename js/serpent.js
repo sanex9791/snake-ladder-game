@@ -13,17 +13,91 @@ const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 const mix=(a,b,t)=>a+(b-a)*t;
 const blend=(a,b,t)=>({x:mix(a.x,b.x,t),y:mix(a.y,b.y,t)});
 const PI=Math.PI;
-function route(a,b,steps=100,flip=1,size=1000){
+function route(a,b,steps=100,flip=1,size=1000,options={}){
  const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;
- const cycles=len>540?1.55:len>280?1.12:0.92,amplitude=Math.min(78,len*.20);
+ const cycles=options.cycles??(len>540?1.55:len>280?1.12:0.92),amplitude=Math.min(78,len*.20)*(options.wave??1),bow=options.bow??0;
  return Array.from({length:steps+1},(_,i)=>{
+  if(i===0)return {...a};if(i===steps)return {...b};
   const t=i/steps,x=a.x+dx*t,y=a.y+dy*t;
-  let w=flip*Math.sin(t*2*PI*cycles)*Math.sin(PI*t)**.8*amplitude;
+  let w=(flip*Math.sin(t*2*PI*cycles)*amplitude+bow)*Math.sin(PI*t)**.8;
   // Constrain the body away from board edges without changing either endpoint.
   const limit=(p,n)=>Math.abs(n)<.0001?Infinity:n*w>0?(size-33-p)/Math.abs(n):(p-33)/Math.abs(n);
   w=Math.sign(w)*Math.min(Math.abs(w),Math.max(0,limit(x,nx)),Math.max(0,limit(y,ny)));
   return {x:x+nx*w,y:y+ny*w};
  });
+}
+// Route all snakes together, so nearby snakes do not merge into one shape.
+// Exact rule endpoints are immutable. Candidate curves only change illustration.
+const routeCache=new Map();
+function pointSegmentSquared(p,a,b){
+ const dx=b.x-a.x,dy=b.y-a.y,v=dx*dx+dy*dy;
+ const t=v?clamp(((p.x-a.x)*dx+(p.y-a.y)*dy)/v,0,1):0;
+ return (p.x-a.x-dx*t)**2+(p.y-a.y-dy*t)**2;
+}
+function pointSquared(a,b){return (a.x-b.x)**2+(a.y-b.y)**2;}
+function penalty(d2,r){return d2>=r*r?0:(1-Math.sqrt(d2)/r)**2;}
+function planRoutes(links,center){
+ const snakes=links.filter(l=>l.kind==='snake').map(l=>({...l,a:center(l.from),b:center(l.to)})).sort((x,y)=>x.from-y.from||x.to-y.to);
+ const ladders=links.filter(l=>l.kind==='ladder').map(l=>({a:center(l.from),b:center(l.to)}));
+ const key=JSON.stringify([snakes.map(l=>[l.from,l.to,l.type,l.a,l.b]),ladders]);
+ if(routeCache.has(key))return routeCache.get(key);
+ const candidates=new Map(),chosen=new Map();
+ for(const l of snakes){
+  const len=Math.hypot(l.b.x-l.a.x,l.b.y-l.a.y),flip=l.from%2?1:-1,bow=Math.min(155,len*.48);
+  const variants=[{wave:1,flip},{wave:1,flip:-flip}];
+  for(const f of [flip,-flip]){
+   for(const wave of [.62,.32])variants.push({wave,flip:f});
+   for(const scale of [.52,1])for(const wave of [.24,.68])variants.push({wave,flip:f,bow:f*bow*scale});
+   variants.push({wave:.42,flip:f,bow:f*bow,cycles:.55});
+  }
+  const list=variants.map((v,i)=>{
+   const points=route(l.a,l.b,100,v.flip,1000,v);
+   // Points sampled every 3 vertices catch crossings even on long diagonals.
+   const samples=points.filter((_,j)=>j%3===0||j===100);
+   let cost=0;
+   for(let j=0;j<samples.length;j++){
+    const p=samples[j],t=j/(samples.length-1);
+    for(const other of snakes)if(other.from!==l.from){
+     // The head sprite extends upward beyond its square centre.
+     cost+=25*penalty(pointSquared(p,{x:other.a.x,y:other.a.y-13}),64);
+     cost+=16*penalty(pointSquared(p,other.b),39);
+    }
+    for(const ladder of ladders){
+     cost+=3.5*penalty(pointSegmentSquared(p,ladder.a,ladder.b),45);
+     cost+=7*(penalty(pointSquared(p,ladder.a),40)+penalty(pointSquared(p,ladder.b),40));
+    }
+    // Account for a snake's silhouette near a board edge (tail can taper safely).
+    const r=19*(1-t)+4;
+    if(p.x<r||p.x>1000-r||p.y<r||p.y>1000-r)cost+=2;
+   }
+   return {points,samples,cost:cost+i*.035+Math.abs(v.bow||0)*.004};
+  });
+  candidates.set(l.from,list);
+ }
+ const interaction=(candidate,other)=>{
+  let cost=0;
+  for(const p of candidate.samples){
+   let nearest=Infinity;
+   for(let j=1;j<other.samples.length;j++)nearest=Math.min(nearest,pointSegmentSquared(p,other.samples[j-1],other.samples[j]));
+   cost+=13*penalty(nearest,48)+16*penalty(nearest,25);
+  }
+  return cost;
+ };
+ // Longer snakes get a lane first, then two refinement passes allow shorter
+ // snakes to push the longer ones out of their way, without moving rule cells.
+ const ordered=snakes.slice().sort((x,y)=>pointSquared(y.a,y.b)-pointSquared(x.a,x.b)||x.from-y.from);
+ for(let pass=0;pass<3;pass++)for(const l of ordered){
+  let best=null,bestCost=Infinity;
+  for(const cand of candidates.get(l.from)){
+   let cost=cand.cost;
+   for(const [from,other] of chosen)if(from!==l.from)cost+=interaction(cand,other)+interaction(other,cand)*.6;
+   if(cost<bestCost){bestCost=cost;best=cand;}
+  }
+  chosen.set(l.from,best);
+ }
+ const result=new Map([...chosen].map(([from,v])=>[from,v.points]));routeCache.set(key,result);
+ if(routeCache.size>8)routeCache.delete(routeCache.keys().next().value);
+ return result;
 }
 function bodyWidth(t,type){return (type==='python'?18:15)*(1-t**2.15)+1.5;}
 function shape(pts,type,bulge=null){
@@ -69,7 +143,7 @@ function sprite(type,pose,box,extra={}){const {x,y,size}=box;return svgEl('image
 function svgBody(pts,type,id,defs){
  const g=svgEl('g',{'data-snake-type':type}),s=shape(pts,type),p=s.palette,grad=id+'-skin',a=pts[0],b=pts.at(-1);
  defs.append(svgEl('linearGradient',{id:grad,gradientUnits:'userSpaceOnUse',x1:a.x,y1:a.y,x2:b.x,y2:b.y},[svgEl('stop',{offset:'0%','stop-color':p.back}),svgEl('stop',{offset:'35%','stop-color':p.light}),svgEl('stop',{offset:'70%','stop-color':p.back}),svgEl('stop',{offset:'100%','stop-color':p.edge})]));
- g.append(svgEl('path',{d:s.body,fill:'#352b21',opacity:'.25',transform:'translate(5 7)'}),svgEl('path',{d:s.body,fill:'url(#'+grad+')',stroke:p.edge,'stroke-width':2.7,'stroke-linejoin':'round'}));
+ g.append(svgEl('path',{d:s.body,fill:'#352b21',opacity:'.25',transform:'translate(5 7)'}),svgEl('path',{d:s.body,fill:'none',stroke:'#fff4d9','stroke-width':7.5,'stroke-linejoin':'round','stroke-opacity':'.92'}),svgEl('path',{d:s.body,fill:'url(#'+grad+')',stroke:p.edge,'stroke-width':2.7,'stroke-linejoin':'round'}));
  for(const d of s.bands)g.append(svgEl('path',{d,fill:p.band,'data-snake-band':'true'}));
  g.append(svgEl('path',{d:s.belly,fill:p.belly}),svgEl('path',{d:s.shine,fill:p.light,opacity:type==='krait'?'.25':'.52'}));
  for(const sc of s.scales)g.append(svgEl('path',{d:sc.d,fill:sc.fill,opacity:sc.opacity,stroke:sc.belly?'#bca46b':p.edge,'stroke-width':sc.belly?'.9':'.6','stroke-linejoin':'round'}));
@@ -78,7 +152,7 @@ function svgBody(pts,type,id,defs){
 function canvasBody(ctx,pts,type){
  const s=shape(pts,type),p=s.palette,draw=(d,fill,stroke,w=1)=>{const path=new Path2D(d);if(fill&&fill!=='none'){ctx.fillStyle=fill;ctx.fill(path);}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=w;ctx.lineJoin='round';ctx.stroke(path);}};
  ctx.save();ctx.save();ctx.translate(5,7);ctx.globalAlpha=.25;draw(s.body,'#352b21');ctx.restore();
- const a=pts[0],b=pts.at(-1),grad=ctx.createLinearGradient(a.x,a.y,b.x,b.y);grad.addColorStop(0,p.back);grad.addColorStop(.35,p.light);grad.addColorStop(.70,p.back);grad.addColorStop(1,p.edge);draw(s.body,grad,p.edge,2.7);for(const d of s.bands)draw(d,p.band);draw(s.belly,p.belly);ctx.globalAlpha=type==='krait'?.25:.52;draw(s.shine,p.light);ctx.globalAlpha=1;
+ const a=pts[0],b=pts.at(-1),grad=ctx.createLinearGradient(a.x,a.y,b.x,b.y);grad.addColorStop(0,p.back);grad.addColorStop(.35,p.light);grad.addColorStop(.70,p.back);grad.addColorStop(1,p.edge);ctx.globalAlpha=.92;draw(s.body,'none','#fff4d9',7.5);ctx.globalAlpha=1;draw(s.body,grad,p.edge,2.7);for(const d of s.bands)draw(d,p.band);draw(s.belly,p.belly);ctx.globalAlpha=type==='krait'?.25:.52;draw(s.shine,p.light);ctx.globalAlpha=1;
  for(const sc of s.scales){ctx.globalAlpha=sc.opacity;draw(sc.d,sc.fill,sc.belly?'#bca46b':p.edge,sc.belly?.9:.6);}ctx.restore();
 }
 const TIMELINE=Object.freeze([['recoil',600],['attack',650],['chew',900],['swallow',500],['travel',2400],['release',650]]);
@@ -134,6 +208,6 @@ async function attack({board,token,type='viper',points,landing,destination,icon=
   return true;
  }finally{fx.remove();token.style.visibility=previousVisibility;headVisibility(true);}
 }
-const api={PALETTES,route,shape,bodyWidth,headBox,mouth,sprite,svgBody,canvasBody,attack,TIMELINE,sample,bulgeShape};
+const api={PALETTES,route,planRoutes,shape,bodyWidth,headBox,mouth,sprite,svgBody,canvasBody,attack,TIMELINE,sample,bulgeShape};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.SLSerpent=api;
 })(globalThis);

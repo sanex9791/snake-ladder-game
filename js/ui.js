@@ -4,9 +4,17 @@ const C=root.SLConfig,R=root.SLRules,$=id=>document.getElementById(id),NS='http:
 const create=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
 const svg=(tag,attrs={},children=[])=>{const e=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);children.forEach(x=>e.append(x));return e;};
 const center=n=>{const {row,col}=R.grid(Math.max(1,n));return {x:col*100+50,y:row*100+54};};
-function snakePoints(from,to){return SLSerpent.route(center(from),center(to),100,from%2===0?-1:1);}
+const drawnRoutes=new WeakMap();
+function snakePoints(from,to,board){
+ const shown=drawnRoutes.get($('board-art'))?.get(from),end=center(to);
+ // Strategy events may update state before the old board's move animation ends.
+ if(shown&&shown.at(-1).x===end.x&&shown.at(-1).y===end.y)return shown;
+ const planned=board&&SLSerpent.planRoutes(board.links,center).get(from);
+ if(planned&&planned.at(-1).x===end.x&&planned.at(-1).y===end.y)return planned;
+ return SLSerpent.route(center(from),end,100,from%2===0?-1:1);
+}
 function artFor(art,board,strategy,id='main'){
- art.replaceChildren();const defs=svg('defs'),ladders=svg('g'),bodies=svg('g'),heads=svg('g');art.append(defs,bodies,ladders,heads);
+ art.replaceChildren();const defs=svg('defs'),ladders=svg('g'),bodies=svg('g'),heads=svg('g');art.append(defs,bodies,ladders,heads);const routes=SLSerpent.planRoutes(board.links,center);drawnRoutes.set(art,routes);
  for(const l of board.links){
   if(l.kind==='portal')continue;
   const a=center(l.from),b=center(l.to),dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;
@@ -15,7 +23,7 @@ function artFor(art,board,strategy,id='main'){
    for(const side of [-1,1]){line(a.x+nx*side*11+3,a.y+ny*side*11+4,b.x+nx*side*11+3,b.y+ny*side*11+4,8,'#45301f40');line(a.x+nx*side*11,a.y+ny*side*11,b.x+nx*side*11,b.y+ny*side*11,8,'#805127');line(a.x+nx*side*11,a.y+ny*side*11,b.x+nx*side*11,b.y+ny*side*11,4.5,'#e5aa62');}
    const rungs=Math.max(3,Math.floor(len/35));for(let i=0;i<=rungs;i++){const t=i/rungs,x=a.x+dx*t,y=a.y+dy*t;line(x-11*nx,y-11*ny,x+11*nx,y+11*ny,6,'#805127');line(x-11*nx,y-11*ny,x+11*nx,y+11*ny,3,'#ffdc9c');}ladders.append(g);continue;
   }
-  const type=l.type||'viper',pts=snakePoints(l.from,l.to);
+  const type=l.type||'viper',pts=routes.get(l.from);
   const g=SLSerpent.svgBody(pts,type,id+'-grad-'+l.from,defs);
   g.classList.add('snake-body');bodies.append(g);
   const head=svg('g',{class:'snake-head'},[SLSerpent.sprite(type,'bite',SLSerpent.headBox(a,86),{class:'snake-mouth-open'})]);

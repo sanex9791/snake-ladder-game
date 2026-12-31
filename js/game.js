@@ -85,7 +85,7 @@ async function animateMove(m){
    $('board').classList.add('dramatic');const version=serial,p=s.players[i];
    showNotice('Ular '+C.TYPES[m.link.type][0]+' menerkam!');
    await SLSerpent.attack({board:$('board'),token:$('piece-'+i),type:m.link.type,
-    points:U.snakePoints(m.landing,m.link.to),landing:U.tokenPos(m.landing,i),destination:U.tokenPos(m.to,i),
+    points:U.snakePoints(m.landing,m.link.to,s.board),landing:U.tokenPos(m.landing,i),destination:U.tokenPos(m.to,i),
     icon:C.ANIMALS[p.animal][0],color:p.color,wait,cancelled:()=>skip||prefs.reduce||version!==serial,
     notify:msg=>showNotice(msg+' · '+p.name),headVisibility:visible=>{if(head)head.style.visibility=visible?'':'hidden';},
     playSound:phase=>S.effect(phase==='attack'?'snake':phase==='swallow'?'gulp':'pop')});
@@ -135,10 +135,10 @@ function editorClick(n){const kind=$('editor-tool').value;if(kind==='delete'){ed
 function editorSave(){if(!R.validBoard(editor).ok)return;const name=$('editor-name').value.trim().slice(0,40)||'Papan saya';if(Object.hasOwn(editboards,name)&&name!==editorOriginalName&&!confirm('Ganti papan dengan nama ini?'))return;if(editorOriginalName&&name!==editorOriginalName)delete editboards[editorOriginalName];editor.name=name;editor.preset='custom';editboards[name]=R.clone(editor);editorOriginalName=name;put('boards',editboards);editorList();$('editor-saved').value=name;$('editor-instruction').textContent='Papan '+name+' tersimpan.';}
 function editorTest(){if(!R.validBoard(editor).ok)return;editor.name=$('editor-name').value.trim()||'Papan saya';custom=R.clone(editor);const opt=$('preset').querySelector('[value=custom]');opt.hidden=false;opt.textContent='Editor: '+custom.name;$('mode').value='pvp';$('style').value='strategy';$('preset').value='custom';setupMode();close('editor-dialog');$('setup-status').textContent='Papan editor siap dimainkan.';}
 function bind(){
- $('setup-form').addEventListener('submit',e=>{e.preventDefault();S.unlock();$('setup-error').hidden=true;try{if(validSaved(saved)&&saved.phase!=='finished'&&!confirm('Mulai baru dan ganti permainan tersimpan?'))return;newFromSetup();}catch(e){$('setup-error').textContent=e.message;$('setup-error').hidden=false;}});
+ $('setup-form').addEventListener('submit',e=>{e.preventDefault();S.unlock(true);$('setup-error').hidden=true;try{if(validSaved(saved)&&saved.phase!=='finished'&&!confirm('Mulai baru dan ganti permainan tersimpan?'))return;newFromSetup();}catch(e){$('setup-error').textContent=e.message;$('setup-error').hidden=false;}});
  ['mode','style','count','level'].forEach(k=>$(k).addEventListener('change',setupMode));['preset','difficulty'].forEach(k=>$(k).addEventListener('change',persistSetup));
  $('theme').addEventListener('change',e=>{prefs.theme=e.target.value;put('prefs',prefs);settings();});
- $('resume-btn').addEventListener('click',()=>{if(validSaved(saved)){S.unlock();launch(R.clone(saved));}});
+ $('resume-btn').addEventListener('click',()=>{if(validSaved(saved)){S.unlock(true);launch(R.clone(saved));}});
  $('roll-btn').addEventListener('click',()=>doRoll());$('resolve-btn').addEventListener('click',()=>doResolve());$('dice').addEventListener('click',e=>{const b=e.target.closest('[data-die]');if(b)selected(Number(b.dataset.die));});
  $('ability-row').addEventListener('click',e=>{const b=e.target.closest('[data-power]');if(b)power(b.dataset.power,b.dataset.delta);});
  $('pause-btn').addEventListener('click',pause);$('speed-btn').addEventListener('click',speed);$('new-btn').addEventListener('click',async()=>{if(busy){skip=true;paused=false;U.skipAnimations();while(busy)await new Promise(r=>setTimeout(r,30));}if(!modalOpen())open('confirm-dialog');});
@@ -155,7 +155,7 @@ function bind(){
  $('cells').addEventListener('focusin',e=>{const b=e.target.closest('[data-square]');if(b)$('board-tooltip').textContent=b.title;});
  $('cells').addEventListener('keydown',e=>{const offsets={ArrowLeft:-1,ArrowRight:1,ArrowUp:-10,ArrowDown:10};if(!(e.key in offsets))return;e.preventDefault();const cells=[...$('cells').children],i=cells.indexOf(e.target);const j=i<0?cells.findIndex(b=>b.dataset.square==='1'):Math.max(0,Math.min(99,i+offsets[e.key]));cells[j]?.focus();});
  document.addEventListener('keydown',e=>{if(!s||$('play').hidden||modalOpen()||e.ctrlKey||e.altKey||e.metaKey||e.repeat||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.target.isContentEditable||busy||paused||s.players[s.turn].ai)return;if(e.code==='Space'){if(/BUTTON|A/.test(e.target.tagName)&&!e.target.closest('#cells'))return;e.preventDefault();if(s.phase==='ready')doRoll();else if(s.selected!==null)doResolve();}else if(s.options.style==='strategy'&&s.phase==='choose'&&(e.key==='1'||e.key==='2')){e.preventDefault();selected(Number(e.key)-1);}});
- S.bindGestures(document);S.subscribe(message=>{$('sound-status').textContent=message;});$('sound-test').addEventListener('click',S.testSound);
+ S.bindGestures(document);S.subscribe(message=>{$('sound-status').textContent=message;});S.subscribeMusic(message=>{$('music-status').textContent=message;});$('sound-test').addEventListener('click',S.testSound);
 }
 function initialize(){
  // Old invite links are still supported by the unchanged, separate online version.

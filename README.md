@@ -55,3 +55,6 @@ Papan tetap 10 × 10 dan mengambil ruang layar lebih besar; kontrol di samping p
 
 ### v3.4.3 — warna ular dan audio
 Krait kini berwarna biru tua dengan pita krem sesuai sprite kepala, termasuk animasi tertelan; semua renderer berbagi palet yang sama. Mode lokal dan online memakai mesin audio yang sama, memuat WAV yang sudah ada, dan mencoba kembali aktivasi AudioContext pada interaksi pengguna. Efek sintetis cadangan menjaga permainan lokal/offline. Pengaturan menyediakan Uji suara dan status aktivasi audio.
+
+### v3.4.4 — jalur ular terpisah dan musik Petualangan Hutan
+Perencana jalur memilih lengkungan dengan mempertimbangkan semua ular dan tangga, termasuk papan tersimpan/editor. Kepala dan ekor tetap di nomor asli, garis pemisah membuat persilangan yang tidak dapat dihindari tetap terbaca, dan animasi menelan mengikuti jalur yang benar-benar tampil. Soundtrack instrumental orisinal Petualangan Hutan dibuat dengan Sound, dikompresi ke MP3 loop sekitar 35 detik dan diputar setelah interaksi pertama browser. Pengaturan lokal dan online menyediakan musik ON/OFF, volume terpisah, dan status pemutaran. Preferensi yang sudah disimpan tidak diubah paksa.
