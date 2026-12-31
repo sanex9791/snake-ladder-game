@@ -33,7 +33,7 @@
   <section class="game-heading">
     <div><h1>Ayo main Ular Tangga!</h1><p>Naik tangga, hindari ular, dan raih kotak 100.</p></div>
     <div class="mode-field"><label for="mode-select">Mode permainan</label>
-      <select id="mode-select"><option value="pvp">Pemain vs Pemain</option><option value="pvc">Pemain vs Komputer</option><option value="cvc">Komputer vs Komputer</option><option value="online">Multiplayer Online</option></select>
+      <select id="mode-select"><option value="pvp">Pemain vs Pemain</option><option value="pvc">Pemain vs Komputer</option><option value="cvc">Komputer vs Komputer</option><option value="online" selected>Multiplayer Online</option></select>
     </div>
   </section>
   <section class="online-banner" id="online-banner">
@@ -42,7 +42,7 @@
     <div class="online-actions" id="room-actions" hidden><button type="button" id="copy-code" class="room-code" title="Salin kode ruang"><small>KODE RUANG</small><strong id="room-code"></strong></button><button type="button" id="copy-invite" class="room-primary">Salin undangan</button><button type="button" id="sync-room" class="secondary-button">Sinkronkan</button><button type="button" id="leave-room" class="secondary-button">Keluar</button></div>
   </section>
   <section class="animal-setup" id="animal-setup" aria-labelledby="animal-heading">
-    <div class="animal-setup-header"><div><h2 id="animal-heading">Pilih bidak binatang</h2><p>Pilih satu binatang berbeda untuk masing-masing pemain.</p></div></div>
+    <div class="animal-setup-header"><div><h2 id="animal-heading">Pilih bidak binatang</h2><p id="animal-setup-note">Bidak awal Kucing dan Panda. Anda dapat menggantinya.</p></div></div>
     <div class="animal-players">
       <div class="animal-player animal-a"><div class="animal-player-title"><strong id="pick-label-0">Pemain 1</strong><span id="pick-summary-0">Belum memilih</span></div><div class="animal-picker" id="pick-0" aria-label="Pilih bidak pemain pertama"></div></div>
       <div class="animal-player animal-b"><div class="animal-player-title"><strong id="pick-label-1">Pemain 2</strong><span id="pick-summary-1">Belum memilih</span></div><div class="animal-picker" id="pick-1" aria-label="Pilih bidak pemain kedua"></div></div>
@@ -52,11 +52,11 @@
   <div class="game-layout">
     <section class="board-card" aria-label="Area papan permainan">
       <div class="board-info">
-        <div class="board-title"><span class="board-dot"></span><strong>Papan permainan</strong><span class="board-dim">10 × 10</span></div>
+        <div class="board-title"><span class="board-dot"></span><strong>Papan acak</strong><span class="board-dim">10 × 10</span></div>
         <span id="game-tag" class="live-tag">Siap bermain</span>
       </div>
       <div class="board-toolbar">
-        <label for="zoom-select">Zoom</label><select id="zoom-select"><option value="fit" selected>Pas layar</option><option value="small">Ringkas</option><option value="normal">Normal</option><option value="large">Besar</option></select>
+        <label for="zoom-select">Ukuran papan</label><select id="zoom-select"><option value="fit" selected>Pas layar</option><option value="small">Ringkas</option><option value="normal">Normal</option><option value="large">Besar</option></select>
         <button class="secondary-button" id="find-player-0" type="button" aria-label="Lihat posisi pemain 1"><span class="mini-token token-a">1</span></button>
         <button class="secondary-button" id="find-player-1" type="button" aria-label="Lihat posisi pemain 2"><span class="mini-token token-b">2</span></button>
         <button class="secondary-button" id="find-finish" type="button" aria-label="Lihat kotak tujuan">★ Tujuan</button>
@@ -73,7 +73,7 @@
         <div class="start-dock"><span class="start-label">MULAI</span><span id="start-0" class="mini-token token-a">1</span><span id="start-1" class="mini-token token-b">2</span><span id="start-empty" hidden>Semua di papan</span></div>
         <div class="legend"><span><i class="ladder-key"></i> Tangga</span><span><i class="snake-key"></i> Ular</span><span><i class="finish-key">★</i> Tujuan</span></div>
       </div>
-      <div class="board-message" id="board-message" role="status" aria-live="polite">Pemain 1 mendapat giliran pertama. Lempar dadu untuk mulai!</div>
+      <div class="board-message" id="board-message" role="status" aria-live="polite">Bidak siap. Buat ruang atau gabung dengan kode undangan.</div>
     </section>
     <aside class="sidebar" aria-label="Panel permainan">
       <section class="panel players-panel">
@@ -110,12 +110,12 @@
   <div class="setting-row"><div><strong>Musik latar</strong><p>Petualangan Hutan</p></div><label class="switch"><input id="music-setting" type="checkbox" aria-label="Aktifkan musik latar"><span></span></label></div>
   <div class="setting-row music-volume-row"><label for="music-volume">Volume musik</label><input id="music-volume" type="range" min="0" max="1" step=".05"></div>
   <small class="modal-note music-status" id="music-status" role="status"></small>
-  <div class="setting-row speed-row"><div><strong>Kecepatan animasi</strong><p>Atur tempo pergerakan bidak dan AI.</p></div><select id="speed-setting" aria-label="Kecepatan animasi"><option value="slow">Lambat</option><option value="normal">Normal</option><option value="fast">Cepat</option></select></div>
+  <div class="setting-row speed-row"><div><strong>Kecepatan animasi</strong><p>Atur tempo pergerakan bidak dan komputer.</p></div><select id="speed-setting" aria-label="Kecepatan animasi"><option value="slow">Lambat</option><option value="normal">Normal</option><option value="fast">Cepat</option></select></div>
   <button class="primary-modal" data-close="settings-dialog" type="button">Selesai</button>
 </dialog>
 <dialog id="help-dialog" class="modal" aria-label="Cara bermain">
   <div class="modal-header"><h2>Cara bermain</h2><button class="close-button" type="button" data-close="help-dialog" aria-label="Tutup bantuan">×</button></div>
-  <ul class="rules"><li>Pilih bidak binatang yang berbeda untuk kedua pemain sebelum mulai.</li><li>Kedua pemain mulai dari posisi 0, sebelum kotak 1.</li><li>Lempar dadu dan maju sesuai angka yang keluar, mengikuti jalur zigzag.</li><li>Mendarat di kaki tangga berarti naik ke ujung atasnya.</li><li>Mendarat di kepala ular berarti turun ke ekornya.</li><li>Harus tepat mencapai kotak 100. Jika hasil dadu terlalu besar, bidak tetap di posisi semula.</li><li>Setiap lemparan mengakhiri giliran, termasuk saat mendapat angka 6.</li><li>Geser papan 10 × 10, pilih zoom, atau gunakan fitur Ikuti bidak agar posisi pemain selalu terlihat.</li></ul>
+  <ul class="rules"><li>Pilih bidak binatang yang berbeda untuk kedua pemain sebelum mulai.</li><li>Kedua pemain mulai dari posisi 0, sebelum kotak 1.</li><li>Lempar dadu dan maju sesuai angka yang keluar, mengikuti jalur zigzag.</li><li>Mendarat di kaki tangga berarti naik ke ujung atasnya.</li><li>Mendarat di kepala ular berarti turun ke ekornya.</li><li>Harus tepat mencapai kotak 100. Jika hasil dadu terlalu besar, bidak tetap di posisi semula.</li><li>Setiap lemparan mengakhiri giliran, termasuk saat mendapat angka 6.</li><li>Susunan ular dan tangga diacak oleh server saat ruang dibuat atau pertandingan diulang. Geser papan 10 × 10, pilih ukuran papan, atau gunakan fitur Ikuti bidak agar posisi pemain selalu terlihat.</li></ul>
   <p class="modal-note">Dalam mode lawan komputer, komputer melempar dadu secara otomatis. Gunakan Jeda untuk menjeda simulasi. Dalam Multiplayer Online, buat room atau masukkan kode dari teman. Dadu dan giliran disinkronkan melalui server.</p>
   <button class="primary-modal" data-close="help-dialog" type="button">Mengerti</button>
 </dialog>

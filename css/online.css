@@ -82,3 +82,10 @@
 .sound-check{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0}.sound-check button{flex:none;width:auto;min-height:36px;margin:0}.sound-check small{flex:1 1 160px;font-size:12px;line-height:1.45;margin:0}
 
 .music-status{display:block;font-size:12px;line-height:1.45;padding:2px 0 8px}.music-volume-row input[type=range]{max-width:48%;accent-color:#387d64}
+/* Match local board's occupant-aware token proportions and safe endpoint labels. */
+.board .token,.board.overview .token{width:var(--piece-size,5.6%);font-size:var(--piece-font,3.8cqw);border:max(2px,.53cqw) solid var(--seat);box-shadow:0 0 0 1px #fff,0 1px 3px 1px #192b28b0}
+.board .token.active,.board.overview .token.active{box-shadow:0 0 0 1px #fff,0 0 0 2px #253a30,0 1px 3px 1px #172b28a0}
+.token::after{font-size:clamp(7px,1.65cqw,13px);min-width:42%;height:42%}
+.board .link-marker,.board.overview .link-marker{display:block;bottom:1px;right:1px;font-size:clamp(9px,2.45cqw,16px);line-height:1.05;padding:1px 2px;max-width:calc(100% - 2px);white-space:nowrap;box-shadow:0 0 0 1px #25382c55}
+@media(max-width:700px){.board .link-marker,.board.overview .link-marker{font-size:clamp(8.5px,2.5cqw,11px);padding:1px}}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #245cc3;outline-offset:2px;box-shadow:0 0 0 5px #fff}

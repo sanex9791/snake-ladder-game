@@ -21,7 +21,7 @@ function validBoard(board){
  for(let n=2;n<=94;n++)if(Array.from({length:6},(_,i)=>n+i).every(x=>heads.has(x)))err('Enam kepala ular berturut-turut.',...Array.from({length:6},(_,i)=>n+i));
  // Reverse reachability graph: every position must have a route to exactly 100.
  if(!errors.length){const good=new Set([100]);let change=true;while(change){change=false;for(let n=0;n<100;n++)if(!good.has(n)){for(let d=1;d<=6;d++){const p=n+d;if(p<=100&&good.has(links.get(p)??p)){good.add(n);change=true;break;}}}}
- for(let n=0;n<100;n++)if(!good.has(n)){err('Kotak '+n+' tidak memiliki jalur ke finish.',n);break;}}
+ for(let n=0;n<100;n++)if(!good.has(n)){err('Kotak '+n+' tidak memiliki jalur ke kotak 100.',n);break;}}
  return {ok:errors.length===0,errors,bad:[...bad]};
 }
 function makeBoard(preset='classic',rng=Math.random,difficulty='medium',extra=false){
@@ -46,11 +46,13 @@ function makeBoard(preset='classic',rng=Math.random,difficulty='medium',extra=fa
  }
  throw Error('Papan tidak dapat dibuat. Silakan ulangi.');
 }
-// All standard presets select fresh positions; preset only controls density/difficulty.
+// The fixed classic variant uses a stable seed; other presets remain shuffled.
+// Strategy events still follow the configured rules after the game begins.
 const layoutSignature=board=>JSON.stringify((board?.links||[]).filter(l=>l.kind==='snake'||l.kind==='ladder').map(l=>[l.kind,l.from,l.to]).sort((a,b)=>a[1]-b[1]));
 function presetBoard(name,rng=Math.random,difficulty='medium',extra=false,previous=null){
+ if(name==='classic-fixed'){const board=makeBoard('classic',seeded(0x534c2026),'medium',false);board.preset='classic-fixed';board.name='Klasik · Tetap';return board;}
  const old=previous&&layoutSignature(previous);
- for(let i=0;i<20;i++){const board=makeBoard(name,rng,difficulty,extra);if(layoutSignature(board)!==old)return board;}
+ for(let i=0;i<20;i++){const board=makeBoard(name,rng,difficulty,extra);if(layoutSignature(board)!==old){if(name!=='random')board.name+=' · Acak';return board;}}
  throw Error('Papan baru belum berhasil diacak. Silakan coba lagi.');
 }
 function entry(s,text,kind='info',data={}){s.history.push({round:s.round,kind,text,...data});if(s.history.length>350)s.history.shift();}
@@ -137,7 +139,7 @@ function resolve(s,rng=Math.random){
  else if(m.kind==='portal'){p.stats.portal++;notes.push('Portal '+m.landing+' → '+m.to);}
  else if(m.kind==='energy'){const add=p.character==='explorer'?3:2;p.energy=cap(p.energy+add,0,5);notes.push('Energi +'+add);}
  else if(m.kind==='trap'){if(!p.lastTrap){p.skip=true;notes.push('Jebakan: lewati giliran berikutnya.');}else notes.push('Jebakan tidak aktif dua kali berturut-turut.');}
- else if(m.kind==='checkpoint')notes.push('Checkpoint '+p.checkpoint+' aktif.');
+ else if(m.kind==='checkpoint')notes.push('Titik aman '+p.checkpoint+' aktif.');
  if(m.kind!=='overshoot')p.lastTrap=m.kind==='trap';
  if(m.kind==='overshoot')notes.push('Harus tepat 100; bidak tetap.');
  if(strat&&s.options.collision&&p.pos>0&&p.pos!==100&&m.path.length){for(const rival of s.players){if(rival!==p&&rival.pos===p.pos){const old=rival.pos;rival.pos=Math.max(rival.checkpoint,old-3,0);p.stats.collisions++;notes.push(rival.name+' terdorong ke '+rival.pos);}}}

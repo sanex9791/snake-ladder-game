@@ -21,7 +21,7 @@ function subscribe(fn){listeners.add(fn);fn(message());return ()=>listeners.dele
 function track(node,stop){const entry={stop};active.add(entry);node.onended=()=>active.delete(entry);return entry;}
 function haltEffects(){epoch++;pending=null;for(const entry of active){try{entry.stop();}catch{}}active.clear();}
 function preload(){
- if(loading||!ctx?.decodeAudioData||typeof fetch!=='function')return;
+ if(loading||!ctx?.decodeAudioData||typeof fetch!=='function'||root.location?.protocol==='file:')return; // file:// uses synthesized effects without rejected fetches
  loading=true;
  for(const name of files)fetch('assets/sounds/'+name+'.wav').then(r=>{if(!r.ok)throw Error('Audio unavailable');return r.arrayBuffer();}).then(bytes=>ctx.decodeAudioData(bytes)).then(buf=>buffers.set(name,buf)).catch(()=>{});
 }

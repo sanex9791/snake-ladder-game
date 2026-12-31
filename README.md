@@ -61,3 +61,11 @@ Perencana jalur memilih lengkungan dengan mempertimbangkan semua ular dan tangga
 
 ### v3.4.5 — pemeriksaan ulang papan Ekstrem
 Jalur yang masih terlalu dekat setelah pemilihan lengkungan mendapat detour grid halus yang dinilai ulang terhadap seluruh ular dan tangga. Kasus 17→2 dan 19→4 pada papan 12 ular kini terpisah tanpa mengganti posisi aturan.
+
+### v3.4.6 — QA putaran 2: keterbacaan dan konsistensi
+- Papan tetap 10 × 10. Di desktop 1366 × 561, papan 456 px dengan area MULAI dan giliran di atasnya, kontrol di samping, serta riwayat yang dapat digulir. Di 360 × 800, papan 348 px tanpa gulir horizontal.
+- Pion tunggal 5,6% lebar papan; dua atau empat pion di kotak sama memakai slot yang terpisah. Label tujuan dan nomor memakai latar kontras. Pada kotak yang sangat padat, inspeksi/hover/fokus menampilkan label tujuan.
+- Grid mempunyai satu titik Tab (panah berpindah secara visual; Enter memilih; Escape menutup detail). Spasi dan 1/2 tetap berlaku.
+- Panel Strategi menjelaskan energi dan kelas; kemampuan lama tetap hanya aktif saat memilih dadu. Editor menyalin papan aktif/terakhir dan menyediakan Papan kosong serta footer tetap.
+- Klasik · Tetap menggunakan susunan awal tetap dengan seed stabil; Klasik · Acak tetap menjadi bawaan. Peristiwa Strategi tidak diubah. Ruang online tetap memakai papan acak dari server.
+- QA: `npm test`, `npm run build`, `CHROMIUM_PATH=/path/to/chromium npm run test:phase1`, `npm run test:browser`, `npm run test:layering`, `npm run test:round2` (tes browser memerlukan Playwright + Chromium). Uji round2 menjalankan game lokal nyata, memeriksa sinyal audio, serta menjalankan dua browser melawan layanan room asli dengan penyimpanan CAS terisolasi. `SL_TEST_ONLY=online` atau `SL_TEST_ONLY=local` dapat dipakai untuk membatasi uji.

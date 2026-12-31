@@ -80,3 +80,9 @@ test('custom board round-trip JSON, validation and real ladder/snake play',()=>{
  const b=JSON.parse(JSON.stringify({name:'Uji Editor',preset:'custom',links:[{kind:'ladder',from:3,to:24},{kind:'snake',from:29,to:9,type:'cobra'}],specials:[]}));
  assert(R.validBoard(b).ok);const s=mk(b,{style:'classic'});assert.equal(turn(s,3).to,24);turn(s,1);assert.equal(turn(s,5).to,9);assert.equal(s.players[0].stats.ladders,1);assert.equal(s.players[0].stats.snakes,1);
 });
+
+test('fixed classic is stable across new games, rematches, and RNGs while random remains fresh',()=>{
+ const a=R.presetBoard('classic-fixed',R.seeded(1)),b=R.presetBoard('classic-fixed',R.seeded(2),'hard',false,a);
+ assert(R.validBoard(a).ok);assert.deepEqual(a,b);assert.equal(a.preset,'classic-fixed');assert.equal(a.links.filter(l=>l.kind==='snake').length,8);assert.equal(a.links.filter(l=>l.kind==='ladder').length,8);
+ assert.notEqual(R.layoutSignature(a),R.layoutSignature(R.presetBoard('classic',R.seeded(3),'medium',false,a)));
+});
