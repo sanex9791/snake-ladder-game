@@ -78,3 +78,8 @@ test('normal and animated bodies of each species preserve their own palette, bod
   assert(await S.attack({...f,type,notify:()=>phases++,wait:async()=>{}}));assert.equal(phases,6);assert.equal(f.token.style.visibility,undefined);
  }
 });
+test('dense-board residual crossing: detour separates neighbouring cobras while keeping all endpoints',()=>{
+ const board=R.presetBoard('extreme',R.seeded(673)),routes=S.planRoutes(board.links,center);
+ assert.equal(routes.size,12);assert(clearance(routes.get(17),routes.get(19))>45);
+ for(const l of board.links.filter(x=>x.kind==='snake')){const points=routes.get(l.from);assert.deepEqual(points[0],center(l.from));assert.deepEqual(points.at(-1),center(l.to));}
+});

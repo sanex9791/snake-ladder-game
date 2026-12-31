@@ -58,3 +58,6 @@ Krait kini berwarna biru tua dengan pita krem sesuai sprite kepala, termasuk ani
 
 ### v3.4.4 — jalur ular terpisah dan musik Petualangan Hutan
 Perencana jalur memilih lengkungan dengan mempertimbangkan semua ular dan tangga, termasuk papan tersimpan/editor. Kepala dan ekor tetap di nomor asli, garis pemisah membuat persilangan yang tidak dapat dihindari tetap terbaca, dan animasi menelan mengikuti jalur yang benar-benar tampil. Soundtrack instrumental orisinal Petualangan Hutan dibuat dengan Sound, dikompresi ke MP3 loop sekitar 35 detik dan diputar setelah interaksi pertama browser. Pengaturan lokal dan online menyediakan musik ON/OFF, volume terpisah, dan status pemutaran. Preferensi yang sudah disimpan tidak diubah paksa.
+
+### v3.4.5 — pemeriksaan ulang papan Ekstrem
+Jalur yang masih terlalu dekat setelah pemilihan lengkungan mendapat detour grid halus yang dinilai ulang terhadap seluruh ular dan tangga. Kasus 17→2 dan 19→4 pada papan 12 ular kini terpisah tanpa mengganti posisi aturan.

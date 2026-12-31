@@ -36,6 +36,56 @@ function pointSegmentSquared(p,a,b){
 }
 function pointSquared(a,b){return (a.x-b.x)**2+(a.y-b.y)**2;}
 function penalty(d2,r){return d2>=r*r?0:(1-Math.sqrt(d2)/r)**2;}
+// A small grid detour is only needed for remaining crossings in dense layouts.
+// It follows free channels around the other illustrations, then smooths the
+// corners and re-samples the curve. No gameplay positions are changed.
+function detourRoute(link,snakes,ladders,chosen){
+ const step=20,n=50,ox=link.a.x%step,oy=link.a.y%step;
+ const at=i=>({x:ox+(i%n)*step,y:oy+Math.floor(i/n)*step});
+ const index=p=>Math.round((p.y-oy)/step)*n+Math.round((p.x-ox)/step);
+ const start=index(link.a),goal=index(link.b),count=n*n;
+ const dist=new Float64Array(count).fill(Infinity),previous=new Int32Array(count).fill(-1),weights=new Float64Array(count).fill(-1);
+ const obstacles=[...chosen].filter(([from])=>from!==link.from).map(([,c])=>c.samples);
+ function weight(i){
+  if(weights[i]>=0)return weights[i];const p=at(i);
+  if(p.x<27||p.x>973||p.y<27||p.y>973)return 1e6;
+  let cost=1;
+  for(const samples of obstacles){
+   let d=Infinity;for(let j=1;j<samples.length;j++)d=Math.min(d,pointSegmentSquared(p,samples[j-1],samples[j]));
+   cost+=30*penalty(d,48)+100*penalty(d,30);
+  }
+  for(const s of snakes)if(s.from!==link.from){
+   cost+=65*penalty(pointSquared(p,{x:s.a.x,y:s.a.y-13}),63);
+   cost+=70*penalty(pointSquared(p,s.b),39);
+  }
+  for(const l of ladders)cost+=6*penalty(pointSegmentSquared(p,l.a,l.b),43);
+  return weights[i]=cost;
+ }
+ const heap=[];
+ function push(value){let i=heap.length;heap.push(value);while(i>0){const p=(i-1)>>1;if(heap[p][1]<=value[1])break;heap[i]=heap[p];i=p;}heap[i]=value;}
+ function pop(){const first=heap[0],last=heap.pop();if(heap.length){let i=0;while(i*2+1<heap.length){let c=i*2+1;if(c+1<heap.length&&heap[c+1][1]<heap[c][1])c++;if(heap[c][1]>=last[1])break;heap[i]=heap[c];i=c;}heap[i]=last;}return first;}
+ const h=i=>Math.sqrt(pointSquared(at(i),link.b))/step;
+ const closed=new Uint8Array(count);dist[start]=0;push([start,h(start)]);
+ while(heap.length){
+  const [i]=pop();if(closed[i])continue;closed[i]=1;if(i===goal)break;
+  const row=Math.floor(i/n),col=i%n;
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+   if(!dx&&!dy||row+dy<0||row+dy>=n||col+dx<0||col+dx>=n)continue;
+   const j=(row+dy)*n+col+dx;if(closed[j])continue;
+   const w=weight(j);if(w>=1e6)continue;
+   const d=dist[i]+Math.hypot(dx,dy)*(weight(i)+w)/2;
+   if(d<dist[j]){dist[j]=d;previous[j]=i;push([j,d+h(j)]);}
+  }
+ }
+ if(!closed[goal])return null;
+ let path=[];for(let i=goal;i!==-1;i=previous[i])path.push(at(i));path.reverse();path[0]=link.a;path[path.length-1]=link.b;
+ // Remove collinear grid nodes and round corners while preserving endpoints.
+ path=path.filter((p,i)=>i===0||i===path.length-1||Math.abs((p.x-path[i-1].x)*(path[i+1].y-p.y)-(p.y-path[i-1].y)*(path[i+1].x-p.x))>1e-6);
+ for(let k=0;k<2;k++){const smooth=[path[0]];for(let i=1;i<path.length;i++){smooth.push(blend(path[i-1],path[i],.23),blend(path[i-1],path[i],.77));}smooth.push(path.at(-1));path=smooth;}
+ const lengths=[0];for(let i=1;i<path.length;i++)lengths.push(lengths.at(-1)+Math.sqrt(pointSquared(path[i],path[i-1])));
+ const total=lengths.at(-1);if(total>Math.sqrt(pointSquared(link.a,link.b))*2.8)return null;
+ let j=1;return Array.from({length:101},(_,i)=>{if(i===0)return {...link.a};if(i===100)return {...link.b};const d=total*i/100;while(j<lengths.length-1&&lengths[j]<d)j++;return blend(path[j-1],path[j],(d-lengths[j-1])/(lengths[j]-lengths[j-1]||1));});
+}
 function planRoutes(links,center){
  const snakes=links.filter(l=>l.kind==='snake').map(l=>({...l,a:center(l.from),b:center(l.to)})).sort((x,y)=>x.from-y.from||x.to-y.to);
  const ladders=links.filter(l=>l.kind==='ladder').map(l=>({a:center(l.from),b:center(l.to)}));
@@ -50,8 +100,10 @@ function planRoutes(links,center){
    for(const scale of [.52,1])for(const wave of [.24,.68])variants.push({wave,flip:f,bow:f*bow*scale});
    variants.push({wave:.42,flip:f,bow:f*bow,cycles:.55});
   }
-  const list=variants.map((v,i)=>{
-   const points=route(l.a,l.b,100,v.flip,1000,v);
+  const list=variants.map((v,i)=>scoreCandidate(l,route(l.a,l.b,100,v.flip,1000,v),i*.035+Math.abs(v.bow||0)*.004));
+  candidates.set(l.from,list);
+ }
+ function scoreCandidate(l,points,base=0){
    // Points sampled every 3 vertices catch crossings even on long diagonals.
    const samples=points.filter((_,j)=>j%3===0||j===100);
    let cost=0;
@@ -70,9 +122,7 @@ function planRoutes(links,center){
     const r=19*(1-t)+4;
     if(p.x<r||p.x>1000-r||p.y<r||p.y>1000-r)cost+=2;
    }
-   return {points,samples,cost:cost+i*.035+Math.abs(v.bow||0)*.004};
-  });
-  candidates.set(l.from,list);
+   return {points,samples,cost:cost+base};
  }
  const interaction=(candidate,other)=>{
   let cost=0;
@@ -94,6 +144,17 @@ function planRoutes(links,center){
    if(cost<bestCost){bestCost=cost;best=cand;}
   }
   chosen.set(l.from,best);
+ }
+ // Only attempt a detour when the smooth curve set still intersects a
+ // neighbour. Accept it only if it eliminates a collision without introducing
+ // another, or makes the nearest pair visibly farther apart.
+ const near=(a,b)=>{let d=Infinity;for(const p of a.samples)for(let j=1;j<b.samples.length;j++)d=Math.min(d,pointSegmentSquared(p,b.samples[j-1],b.samples[j]));return d;};
+ const proximity=(from,cand)=>{let count=0,worst=Infinity,cost=cand.cost;for(const [id,other] of chosen)if(id!==from){const d=near(cand,other);if(d<35**2){count++;worst=Math.min(worst,d);}cost+=interaction(cand,other)+interaction(other,cand)*.6;}return {count,worst,cost};};
+ for(let pass=0;pass<2;pass++)for(const l of ordered){
+  const current=chosen.get(l.from),before=proximity(l.from,current);if(!before.count)continue;
+  const points=detourRoute(l,snakes,ladders,chosen);if(!points)continue;
+  const candidate=scoreCandidate(l,points,4),after=proximity(l.from,candidate);
+  if(after.count<before.count&&after.cost<before.cost+24||after.count===before.count&&after.worst>before.worst+18**2&&after.cost<before.cost+12)chosen.set(l.from,candidate);
  }
  const result=new Map([...chosen].map(([from,v])=>[from,v.points]));routeCache.set(key,result);
  if(routeCache.size>8)routeCache.delete(routeCache.keys().next().value);
