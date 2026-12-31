@@ -63,3 +63,20 @@ test('every standard local preset generates a fresh validated board (including r
  }
  const b=R.presetBoard('classic',R.seeded(8));const rebuilt=R.presetBoard('classic',R.seeded(8),'medium',false,b);assert.notEqual(R.layoutSignature(b),R.layoutSignature(rebuilt));
 });
+
+test('six does not award an extra turn in classic; same-square classic does not push',()=>{
+ const s=mk(empty(),{style:'classic'});s.players[1].pos=6;turn(s,6);assert.equal(s.turn,1);assert.equal(s.players[0].pos,6);assert.equal(s.players[1].pos,6);
+});
+test('full adventure games, all 10 levels from start to winner, with actual moves and AI',()=>{
+ const results=[];
+ for(let i=1;i<=10;i++){
+  const l=C.LEVELS[i-1],rng=R.seeded(44312+i),b=R.presetBoard(l[0],rng,l[1],!!l[5]),s=mk(b,{mode:'adventure',level:i,ai:l[1],events:!!l[6],startEnergy:l[7]},[p(0,'collector'),{...p(1,'guardian'),ai:true}]);let n=0;
+  while(s.winner===null&&n++<5000){R.roll(s,rng);A.play(s,rng,s.turn===0?'hard':l[1]);R.resolve(s,rng);}
+  assert.notEqual(s.winner,null);assert.equal(s.players[s.winner].pos,100);assert.equal(s.phase,'finished');results.push([i,n,s.winner,R.passedLevel(s,i)]);
+ }
+ console.log('Adventure full games [level,turns,winner,passed]:',results);
+});
+test('custom board round-trip JSON, validation and real ladder/snake play',()=>{
+ const b=JSON.parse(JSON.stringify({name:'Uji Editor',preset:'custom',links:[{kind:'ladder',from:3,to:24},{kind:'snake',from:29,to:9,type:'cobra'}],specials:[]}));
+ assert(R.validBoard(b).ok);const s=mk(b,{style:'classic'});assert.equal(turn(s,3).to,24);turn(s,1);assert.equal(turn(s,5).to,9);assert.equal(s.players[0].stats.ladders,1);assert.equal(s.players[0].stats.snakes,1);
+});

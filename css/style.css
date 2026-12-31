@@ -46,3 +46,13 @@ body[data-theme=space] .cell .num{background:#162335;color:#fff}
 @media(min-width:1051px) and (max-height:680px){.topbar{height:48px}.topbar .brand-mark{height:32px;width:32px}.shell{padding-top:7px;padding-bottom:2px}.board-zone{width:min(100%,max(320px,calc(100dvh - 103px)))}.board-heading{margin-bottom:5px}.board-heading strong{font-size:15px}.board-heading small{font-size:10px}.board-foot{margin:4px 0;min-height:18px}.panel{padding:9px}.panel-title{margin-bottom:7px}.player-entry{padding:6px 5px;margin-bottom:4px}.side-actions{margin-top:6px;gap:4px}.side-actions button{min-height:28px;padding:5px}.history-side{max-height:calc(100dvh - 70px)}.history{max-height:calc(100dvh - 180px)}}
 @media(min-width:721px) and (max-width:1050px){.play-layout{max-width:940px;grid-template-columns:minmax(170px,220px) minmax(0,1fr);grid-template-areas:"players board" "controls board" "history history";grid-template-rows:auto 1fr auto}.board-zone{grid-row:auto;grid-column:auto;width:min(100%,max(350px,calc(100dvh - 125px)))}.player-side,.history-side{grid-row:auto;grid-column:auto}.history-side{max-height:300px}.side-actions{grid-template-columns:1fr}}
 @media(max-width:720px){.play-layout{display:flex;flex-direction:column;gap:9px;padding-bottom:12px}.board-zone{width:100%;order:0}.controls{position:relative;inset:auto;width:100%;order:1;border-radius:12px;box-shadow:var(--shadow);padding:8px;z-index:auto}.player-side{order:2}.controls .control-row{flex-wrap:nowrap}.controls .dice-group{flex:1 1 auto;flex-wrap:wrap}.controls #resolve-btn,.controls .roll-btn{min-width:0;white-space:normal;flex:1 1 auto}.controls .die{min-width:36px}.controls .die small{max-width:48px}.history-side{width:100%}.board .cell{font-size:clamp(9px,2.95cqw,14px)}.board .cell .effect{font-size:clamp(8px,2.25cqw,11px)}.board .piece{font-size:clamp(7px,2.35cqw,16px)}}
+
+/* Controls use vector dice, readable shortcut hints and a single board entry in Tab order. */
+.dice-icon{display:block;width:30px;height:30px;flex:none}
+.die .dice-icon{width:clamp(26px,3vw,38px);height:clamp(26px,3vw,38px)}
+.tutorial-die{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+.tutorial-die .dice-icon,.tutorial-icon{width:48px;height:48px}
+.tutorial-art{display:flex;align-items:center;justify-content:center;min-height:66px}
+.tutorial-mode{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.shortcut-hint{font-size:.68rem;line-height:1.2;color:var(--muted);margin:5px 0 0}
+.cells:focus-visible,.cell:focus-visible{outline:3px solid #176f54;outline-offset:-3px}

@@ -118,3 +118,14 @@ test('existing v1 rooms retain old layout; rematch by new client upgrades to ran
  r=await f.call('rematch',host,r.room.revision);assert.equal(r.room.match.boardVersion,BOARD_VERSION);assert(validLayout(r.room.match.board));assert.notDeepEqual(r.room.match.board,LEGACY_BOARD);
  assert.deepEqual((await f.call('state',guest)).room.match.board,r.room.match.board);
 });
+
+test('a full online match through create, join, alternating authenticated rolls, state sync and winner',async()=>{
+ const rng=require('../js/rules').seeded(812),f=fixture(Array.from({length:3000},()=>1+Math.floor(rng()*6))),{host,guest}=await f.setup();
+ let current=guest.room;const seats=[host,guest];let n=0;
+ while(current.status==='playing'&&n++<3000){
+  const before=current.match.turn,result=await f.call('roll',seats[before],current.revision);current=result.room;
+  const synced=await f.call('state',seats[1-before]);assert.deepEqual(synced.room.match,current.match);
+ }
+ assert.equal(current.status,'finished');assert.equal(current.match.players[current.match.winner].position,100);assert.equal(current.match.history.length,n);
+ console.log('Full room match:',n,'rolls');
+});

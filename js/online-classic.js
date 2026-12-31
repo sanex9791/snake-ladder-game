@@ -84,7 +84,7 @@ if(typeof document!=='undefined') {
       if(typeof saved.sound==='boolean')preferences.sound=saved.sound;
       if(Object.hasOwn(SPEEDS,saved.speed))preferences.speed=saved.speed;
     } catch { /* localStorage can be unavailable for local files / privacy mode. */ }
-    let localReady=false, localAnimals=[null,null], roomAnimal=null;
+    let localReady=false, localAnimals=['cat','panda'], roomAnimal=null;
     let match=createMatch(), busy=false, paused=false, generation=0, aiTimer=null;
     let displayPositions=[0,0], activeMessage='Pilih bidak binatang untuk kedua pemain, lalu mulai permainan.';
     let audio=null;
@@ -234,7 +234,7 @@ if(typeof document!=='undefined') {
       const token=$('token-'+index);
       $('start-'+index).hidden=number!==0;
       $('start-empty').hidden=displayPositions.some(p=>p===0);
-      if(number===0){token.hidden=true;return;}
+      if(number===0){token.hidden=true;$('pos-'+index).textContent='0';$('progress-'+index).style.width='0%';return;}
       const p=SLBoardVisual.tokenPoint(gridPosition,number,index,2);
       token.style.transition=animate?'left '+Math.min(timings().step*.85,190)+'ms ease-out, top '+Math.min(timings().step*.85,190)+'ms ease-out':'none';
       token.style.left=p.x/ART_W*100+'%';
@@ -310,13 +310,13 @@ if(typeof document!=='undefined') {
       const player=match.players[match.turn];
       $('current-player').textContent=winner?match.players[match.winner].name+' menang!':player.name;
       $('roll-button').disabled=winner||busy||blocked()||player.ai||!localReady;
-      $('roll-label').textContent=winner?'Permainan selesai':!localReady?'Pilih bidak dahulu':paused?'Dijeda':busy?'Sedang bergerak…':player.ai?'Komputer bermain…':'Roll Dice';
+      $('roll-label').textContent=winner?'Permainan selesai':!localReady?'Pilih bidak dahulu':paused?'Dijeda':busy?'Sedang bergerak…':player.ai?'Komputer bermain…':'Lempar Dadu';
       $('pause-button').disabled=winner||!localReady;
-      $('pause-label').textContent=paused?'Resume':'Pause';
+      $('pause-label').textContent=paused?'Lanjutkan':'Jeda';
       $('pause-icon').textContent=paused?'▶':'Ⅱ';
       $('game-tag').textContent=winner?'Selesai':!localReady?'Pilih bidak':paused?'Dijeda':busy?'Berjalan':match.rolls?'Sedang bermain':'Siap bermain';
       $('game-tag').className='live-tag'+(winner?' won':paused?' paused':'');
-      $('board-message').textContent=paused&&!winner?'Permainan dijeda. Tekan Resume untuk melanjutkan.':activeMessage;
+      $('board-message').textContent=paused&&!winner?'Permainan dijeda. Tekan Lanjutkan untuk melanjutkan.':activeMessage;
       $('dice').style.animationPlayState=blocked()?'paused':'running';
       renderSelection();renderRoom();
     }
@@ -428,7 +428,7 @@ if(typeof document!=='undefined') {
     }
     function restart(mode){
       generation++;clearTimeout(aiTimer);aiTimer=null;haltSound();clearConfetti();
-      match=createMatch(mode,Math.random,boardFor(match));activeSnake=null;boardCells();drawBoard();localReady=false;localAnimals=[null,null];displayPositions=[0,0];busy=false;paused=false;
+      match=createMatch(mode,Math.random,boardFor(match));activeSnake=null;boardCells();drawBoard();localReady=false;localAnimals=['cat','panda'];match.players.forEach((p,i)=>p.animal=localAnimals[i]);displayPositions=[0,0];busy=false;paused=false;
       $('dice').classList.remove('rolling');renderDice(1);$('dice').setAttribute('aria-label','Dadu belum dilempar');$('dice-result').textContent='Lempar untuk mulai';
       $('history-list').replaceChildren();$('history-empty').hidden=false;$('history-count').textContent='0 lemparan';
       for(let i=0;i<2;i++){$('token-'+i).classList.remove('teleport');moveToken(i,0,false);}
@@ -458,7 +458,7 @@ if(typeof document!=='undefined') {
     function rememberRoom(){try{if(roomSession)sessionStorage.setItem(ROOM_SESSION_KEY,JSON.stringify(roomSession));else sessionStorage.removeItem(ROOM_SESSION_KEY);}catch{}}
     function lobby(action,code=''){
       if(onlineMode())return;
-      roomAction=action;roomAnimal=null;updatePicker($('room-animal-picker'),null);$('room-selected-animal').textContent='Belum memilih';$('room-dialog-title').textContent=action==='create'?'Create Room':'Join Room';
+      roomAction=action;roomAnimal=null;updatePicker($('room-animal-picker'),null);$('room-selected-animal').textContent='Belum memilih';$('room-dialog-title').textContent=action==='create'?'Buat ruang':'Gabung ruang';
       $('room-code-field').hidden=action!=='join';$('room-input').required=action==='join';
       if(code)$('room-input').value=code;
       $('tab-create').classList.toggle('selected',action==='create');$('tab-join').classList.toggle('selected',action==='join');
@@ -472,13 +472,13 @@ if(typeof document!=='undefined') {
       $('lobby-actions').hidden=online;$('room-actions').hidden=!online;
       $('online-title').textContent=online?'Multiplayer Online':'Main bersama teman dari mana saja';
       $('online-status').textContent=online?(roomConnection||(state?.status==='waiting'?'Menunggu teman bergabung… bagikan kode undangan.':state?.status==='closed'?'Room ditutup. Keluar untuk bermain lagi.':state?.status==='finished'?'Pertandingan selesai. Host dapat memulai ulang.':state?'Terhubung · '+(state.yourSeat===0?'Host':'Tamu')+' · 2 pemain':'Menghubungkan ke room…')):'Buat room atau gabung dengan kode undangan.';
-      $('new-label').textContent=online?'Main lagi':'New Game';
+      $('new-label').textContent=online?'Main lagi':'Permainan Baru';
       $('new-button').disabled=online&&(!state||state.status!=='finished'||state.yourSeat!==0||roomRequest||busy);
       if(!online)return;
       $('room-code').textContent=roomSession.code;
       const ready=state?.status==='playing',myTurn=ready&&match.turn===state.yourSeat;
       $('roll-button').disabled=!myTurn||busy||roomRequest||!!roomConnection||roomPaused||openModal();
-      $('roll-label').textContent=busy?'Sedang bergerak…':roomRequest?'Menghubungkan…':roomPaused||roomConnection?'Sinkronkan room':state?.status==='waiting'?'Menunggu teman':state?.status==='closed'?'Room ditutup':state?.status==='finished'?'Permainan selesai':myTurn?'Roll Dice':'Giliran teman';
+      $('roll-label').textContent=busy?'Sedang bergerak…':roomRequest?'Menghubungkan…':roomPaused||roomConnection?'Sinkronkan room':state?.status==='waiting'?'Menunggu teman':state?.status==='closed'?'Room ditutup':state?.status==='finished'?'Permainan selesai':myTurn?'Lempar Dadu':'Giliran teman';
       $('pause-button').disabled=true;
       $('pause-label').textContent='Online';
       $('game-tag').textContent=state?.status==='waiting'?'Menunggu teman':state?.status==='closed'?'Ditutup':state?.status==='finished'?'Selesai':'Online';
@@ -588,6 +588,7 @@ if(typeof document!=='undefined') {
       $('find-finish').addEventListener('click',()=>focusPoint(center(FINISH),true));
       window.addEventListener('resize',()=>{if(zoomMode==='fit')setZoom('fit');});
       $('roll-button').addEventListener('click',()=>onlineMode()?onlineMove('roll'):takeTurn(false));
+      document.addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!openModal()&&!$('roll-button').disabled&&!/INPUT|SELECT|TEXTAREA|BUTTON|A/.test(e.target.tagName)&&!e.target.isContentEditable){e.preventDefault();$('roll-button').click();}});
       $('pause-button').addEventListener('click',()=>{paused=!paused;clearTimeout(aiTimer);aiTimer=null;if(paused)haltSound();render();scheduleAI();});
       $('new-button').addEventListener('click',()=>onlineMode()?onlineMove('rematch'):openNew());
       $('mode-select').addEventListener('change',event=>{const mode=event.target.value;event.target.value=onlineMode()?'online':match.mode;if(mode==='online'){if(!onlineMode())lobby('create');}else if(onlineMode())leaveRoom(mode);else if(mode!==match.mode)openNew(mode);});
@@ -612,7 +613,7 @@ if(typeof document!=='undefined') {
       document.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',()=>$(button.dataset.close).close()));
       modalIds.forEach(id=>$(id).addEventListener('close',()=>{render();scheduleAI();}));
     }
-    boardCells();drawBoard();bind();render();setZoom('fit');
+    match.players.forEach((p,i)=>p.animal=localAnimals[i]);boardCells();drawBoard();bind();render();setZoom('fit');
     const invitation=new URLSearchParams(location.search).get('room');
     let savedRoom;try{savedRoom=JSON.parse(sessionStorage.getItem(ROOM_SESSION_KEY)||'null');}catch{}
     if(savedRoom&&typeof savedRoom.code==='string'&&typeof savedRoom.token==='string'&&(!invitation||invitation.toUpperCase()===savedRoom.code))startRoom(savedRoom);
