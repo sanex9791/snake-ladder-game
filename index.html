@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#193a32"><meta name="description" content="Ular Tangga: Klasik & Strategi, bermain bersama teman atau AI.">
 <title>Ular Tangga — Petualangan Strategi</title>
 <link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/serpent.css">
-<script defer src="js/config.js"></script><script defer src="js/rules.js"></script><script defer src="js/ai.js"></script><script defer src="js/audio.js"></script><script defer src="js/serpent.js"></script><script defer src="js/ui.js"></script><script defer src="js/game.js"></script>
+<script defer src="js/config.js"></script><script defer src="js/rules.js"></script><script defer src="js/ai.js"></script><script defer src="js/audio.js"></script><script defer src="js/serpent.js"></script><script defer src="js/board-visual.js"></script><script defer src="js/ui.js"></script><script defer src="js/game.js"></script>
 </head>
 <body data-theme="forest">
 <header class="topbar"><a class="brand" href="index.html" aria-label="Ular Tangga"><span class="brand-mark">▦</span><span>Ular<span>Tangga</span><small>KLASIK & STRATEGI</small></span></a><nav><a href="online.html" class="button subtle" id="online-link">🌐 Online</a><button id="help-btn" class="subtle" title="Cara bermain">? <span>Bantuan</span></button><button id="settings-btn" class="subtle" title="Pengaturan">⚙ <span>Pengaturan</span></button></nav></header>
@@ -35,12 +35,13 @@
  <section class="board-zone"><div class="board-heading"><div><strong id="board-name">Papan Klasik</strong><small id="style-label">10 × 10 · Klasik</small></div><span id="turn-pill" class="turn-pill">Bersiap</span></div>
   <div id="board" class="board" aria-label="Papan Ular Tangga 100 kotak"><div id="cells" class="cells"></div><svg id="board-art" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"></svg><div id="pieces" class="pieces"></div><div id="bite-text" class="bite-text" hidden></div></div>
   <div class="board-foot"><div id="start-dock" class="start-dock"><b>MULAI</b></div><div id="board-tooltip" role="status">Pilih kotak untuk melihat efeknya.</div><span id="legend">↑ Tangga · ↓ Ular</span></div>
+
+ </section>
   <section class="controls panel" id="controls" aria-label="Kontrol permainan">
    <div id="turn-notice" class="turn-notice" role="status" aria-live="polite">Lempar dadu untuk mulai.</div>
    <div class="control-row"><div id="dice" class="dice-group"><button class="die" disabled aria-label="Dadu"><span>⚀</span></button></div><button id="roll-btn" class="primary roll-btn">⚄ Roll Dice</button><button id="resolve-btn" class="primary" hidden>Jalankan</button><button id="mobile-history" class="subtle" title="Riwayat">☷</button></div>
    <div id="ability-row" class="ability-row" hidden></div>
   </section>
- </section>
  <aside id="history-panel" class="history-side panel"><div class="panel-title"><h2>Riwayat</h2><button id="history-close" class="subtle" aria-label="Tutup riwayat">×</button></div><div id="game-status" class="status-box"></div><ol id="history" class="history"></ol><div class="history-bottom"><button class="subtle" id="game-stats-btn">Statistik & pencapaian</button></div></aside>
 </section>
 </main>

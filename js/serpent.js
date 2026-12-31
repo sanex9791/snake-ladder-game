@@ -15,7 +15,7 @@ const blend=(a,b,t)=>({x:mix(a.x,b.x,t),y:mix(a.y,b.y,t)});
 const PI=Math.PI;
 function route(a,b,steps=100,flip=1,size=1000){
  const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;
- const cycles=len>540?1.55:len>280?1.12:0.92,amplitude=Math.min(108,len*.26);
+ const cycles=len>540?1.55:len>280?1.12:0.92,amplitude=Math.min(78,len*.20);
  return Array.from({length:steps+1},(_,i)=>{
   const t=i/steps,x=a.x+dx*t,y=a.y+dy*t;
   let w=flip*Math.sin(t*2*PI*cycles)*Math.sin(PI*t)**.8*amplitude;
@@ -25,7 +25,7 @@ function route(a,b,steps=100,flip=1,size=1000){
   return {x:x+nx*w,y:y+ny*w};
  });
 }
-function bodyWidth(t,type){return (type==='python'?26:22)*(1-t**2.15)+1.5;}
+function bodyWidth(t,type){return (type==='python'?18:15)*(1-t**2.15)+1.5;}
 function shape(pts,type,bulge=null){
  const end=pts.length-1,p=PALETTES[type]||PALETTES.viper;
  const normals=pts.map((v,i)=>{let a=pts[Math.max(0,i-1)],b=pts[Math.min(end,i+1)],dx=b.x-a.x,dy=b.y-a.y,n=Math.hypot(dx,dy)||1;return {x:-dy/n,y:dx/n};});
@@ -113,7 +113,7 @@ async function attack({board,token,type='viper',points,landing,destination,icon=
     else if(phase==='chew'){const isOpen=Math.floor(t*7)%2===0,box=headBox(a,214+Math.sin(t*PI*7)*11,18+Math.sin(t*PI*8)*5,-16);setHead(box,isOpen);setPawn(mouth(box),mix(.72,.36,t),Math.sin(t*PI*9)*16,isOpen?1:.12);label('NYAM!',a);}
     else if(phase==='swallow'){setHead(headBox(a,mix(214,132,e),18*(1-e),-16*(1-e)),false);setPawn(blend(caught,a,e),mix(.36,0,e),0,1-e);label('GLUP!',a);halo.setAttribute('opacity',.22*(1-e));}
     else if(phase==='travel'){if(f===0){head.setAttribute('opacity',0);headVisibility(true);pawn.setAttribute('opacity',0);caption.textContent='';}const b=bulgeShape(points,type,e);bulk.setAttribute('opacity',1);bulk.children[0].setAttribute('d',b.skin);bulk.children[1].setAttribute('d',b.belly);bulk.children[2].setAttribute('d',b.gloss);focus(b.point);if(t<.20)label('DITELAN…',b.point);else caption.textContent='';}
-    else {bulk.setAttribute('opacity',0);const bounce=Math.sin(PI*t)*.32,point=blend(tail,dest,e);point.y-=Math.sin(PI*t)*58;setPawn(point,Math.max(.08,mix(.12,1,e)+bounce),Math.sin(PI*t)*-15,e>.02?1:0);label('PLUP!',dest);focus(point);}
+    else {bulk.setAttribute('opacity',0);const bounce=Math.sin(PI*t)*.32,point=blend(tail,dest,e);point.y=Math.max(32,point.y-Math.sin(PI*t)*25);setPawn(point,Math.max(.08,mix(.12,1,e)+bounce),Math.sin(PI*t)*-15,e>.02?1:0);label('PLUP!',dest);focus(point);}
     if(f<frames){const ok=await wait(ms/frames);if(ok===false)return false;}
    }
   }

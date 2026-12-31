@@ -172,17 +172,17 @@ if(typeof document!=='undefined') {
     // Draw original board illustrations relative to actual grid coordinates.
     function drawLadder(ctx,from,to){
       const a=center(from), b=center(to), dx=b.x-a.x,dy=b.y-a.y,length=Math.hypot(dx,dy);
-      const nx=-dy/length,ny=dx/length,half=15, rungs=Math.max(3,Math.floor(length/35));
+      const nx=-dy/length,ny=dx/length,half=11, rungs=Math.max(3,Math.floor(length/35));
       ctx.save();
       for(let side of [-1,1]){
         const x=nx*half*side,y=ny*half*side;
-        line(ctx,a.x+x,a.y+y,b.x+x,b.y+y,11,'#86552b');
-        line(ctx,a.x+x,a.y+y,b.x+x,b.y+y,6,'#e5ae5d');
+        line(ctx,a.x+x,a.y+y,b.x+x,b.y+y,7,'#86552b');
+        line(ctx,a.x+x,a.y+y,b.x+x,b.y+y,4.5,'#e5ae5d');
       }
       for(let k=0;k<=rungs;k++){
         const t=k/rungs, x=a.x+dx*t, y=a.y+dy*t;
-        line(ctx,x-nx*half,y-ny*half,x+nx*half,y+ny*half,8,'#86552b');
-        line(ctx,x-nx*half,y-ny*half,x+nx*half,y+ny*half,4,'#f6ce88');
+        line(ctx,x-nx*half,y-ny*half,x+nx*half,y+ny*half,7,'#86552b');
+        line(ctx,x-nx*half,y-ny*half,x+nx*half,y+ny*half,3,'#f6ce88');
       }
       ctx.restore();
     }
@@ -194,7 +194,7 @@ if(typeof document!=='undefined') {
     function drawSnakeHead(ctx,from,index){
       if(activeSnake?.from===from&&activeSnake.version===generation)return;
       const pts=snakeArt.get(from);if(!pts)return;
-      const type=snakeTypes[index%snakeTypes.length],head=pts[0],box=SLSerpent.headBox(head);
+      const type=snakeTypes[index%snakeTypes.length],head=pts[0],box=SLSerpent.headBox(head,86);
       const img=snakeSprites.get(type+'-bite');ctx.save();
       if(img?.complete&&img.naturalWidth){ctx.translate(box.x*2+box.size,0);ctx.scale(-1,1);ctx.drawImage(img,box.x,box.y,box.size,box.size);}
       else{ctx.beginPath();ctx.ellipse(head.x,head.y,20,18,0,0,Math.PI*2);ctx.fillStyle=SLSerpent.PALETTES[type].back;ctx.fill();ctx.strokeStyle=SLSerpent.PALETTES[type].edge;ctx.lineWidth=3;ctx.stroke();}
@@ -235,10 +235,10 @@ if(typeof document!=='undefined') {
       $('start-'+index).hidden=number!==0;
       $('start-empty').hidden=displayPositions.some(p=>p===0);
       if(number===0){token.hidden=true;return;}
-      const p=center(number);
+      const p=SLBoardVisual.tokenPoint(gridPosition,number,index,2);
       token.style.transition=animate?'left '+Math.min(timings().step*.85,190)+'ms ease-out, top '+Math.min(timings().step*.85,190)+'ms ease-out':'none';
-      token.style.left=(p.x+(index===0?-17:17))/ART_W*100+'%';
-      token.style.top=(p.y+15)/ART_H*100+'%';
+      token.style.left=p.x/ART_W*100+'%';
+      token.style.top=p.y/ART_H*100+'%';
       token.hidden=false; 
       $('pos-'+index).textContent=number;$('progress-'+index).style.width=number/FINISH*100+'%';
       if(animate)focusPoint(p);
@@ -353,7 +353,7 @@ if(typeof document!=='undefined') {
           const factor=preferences.speed==='fast'?.30:preferences.speed==='slow'?1.25:1;
           const player=match.players[index];
           const completed=await SLSerpent.attack({board:$('board'),token,type,points:pts,
-            landing:{x:from.x+(index===0?-17:17),y:from.y+15},destination:{x:to.x+(index===0?-17:17),y:to.y+15},
+            landing:SLBoardVisual.tokenPoint(gridPosition,move.landing,index,2),destination:SLBoardVisual.tokenPoint(gridPosition,move.to,index,2),
             icon:animalIcon(player.animal),color:index===0?'#3486dd':'#e88938',
             wait:ms=>waitActive(ms*factor,version),cancelled:()=>version!==generation,
             notify:message=>{$('board-message').textContent=message+' · '+player.name;},focus:focusPoint,
@@ -367,7 +367,7 @@ if(typeof document!=='undefined') {
         for(let i=1;i<=steps;i++){
           if(!await waitActive(timings().link/steps,version))return false;
           const t=i/steps,p={x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t};
-          token.style.left=(p.x+(index===0?-17:17))/ART_W*100+'%';token.style.top=(p.y+15)/ART_H*100+'%';focusPoint(p);
+          token.style.left=p.x/ART_W*100+'%';token.style.top=p.y/ART_H*100+'%';focusPoint(p);
         }
       }
       moveToken(index,move.to,false);token.classList.remove('teleport');

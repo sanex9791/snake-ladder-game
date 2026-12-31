@@ -72,3 +72,8 @@
 @media(max-width:700px){.board-frame{max-height:620px}.animal-players{grid-template-columns:1fr;gap:9px}.animal-setup{padding:12px}.animal-setup-header{align-items:flex-start;flex-wrap:wrap}.animal-picker{grid-template-columns:repeat(6,minmax(0,1fr))}.animal-emoji{font-size:24px}.animal-option{font-size:9px}.animal-setup-header .room-primary{width:100%}}
 .animal-start-row{display:flex;justify-content:flex-end;margin-top:12px}.animal-start-row .room-primary{min-width:160px}
 @media(max-width:700px){.animal-start-row .room-primary{width:100%}}
+
+/* Same resting-token proportions and opaque, high-contrast labels as local. */
+.board{container-type:inline-size}.board .cell,.board.overview .cell{font-size:clamp(10px,2.7cqw,19px);padding:1px}.board .cell-num,.board.overview .cell-num{background:#fffaf0;color:#24382e;font-weight:900;padding:1px 2px;box-shadow:0 0 0 1px #5551;z-index:3}.board .link-marker{font-size:clamp(8px,2.05cqw,13px);padding:1px 2px;bottom:1px;right:1px;z-index:3}
+.token-layer{z-index:2}.board .token,.board.overview .token{width:3.2%;font-size:clamp(7px,2.32cqw,22px);border-width:1px;box-shadow:0 0 0 1px #fff9,0 1px 2px #0005}.board .token.active,.board.overview .token.active{outline:0;box-shadow:0 0 0 1px #fff,0 0 0 2px var(--seat)}.token::after{content:attr(data-seat);position:absolute;right:0;bottom:0;display:grid;place-items:center;min-width:40%;height:40%;border-radius:50%;background:var(--seat);color:white;font-size:clamp(5px,1.1cqw,10px);font-weight:900;line-height:1;box-shadow:0 0 0 1px #fff}
+@media(max-width:700px){.board .cell,.board.overview .cell{font-size:clamp(9px,2.95cqw,14px)}.board .link-marker{font-size:clamp(8px,2.25cqw,11px)}.board .token{font-size:clamp(7px,2.35cqw,16px)}}
